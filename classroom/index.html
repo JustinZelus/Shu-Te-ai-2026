@@ -608,7 +608,7 @@ async function join() {
     let tk = (me && me.token) || store.g('cls-tk');
     if (!tk) { tk = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join(''); store.s('cls-tk', tk); }
     const r = await api('join', { sid, nick, g, code, token: tk });
-    if (!r.ok) { document.getElementById('msg').textContent = r.msg; return; }
+    if (!r.ok) { const cm = document.getElementById('closedmsg'); if (cm && /關閉/.test(r.msg)) { cm.textContent = r.msg; document.getElementById('msg').textContent = ''; } else document.getElementById('msg').textContent = r.msg; return; }
     me = { sid: r.sid, token: r.token, nick, g, seat: r.seat, at: Date.now() }; store.s('cls-me', JSON.stringify(me));
     // 簽到成功就馬上換成入座畫面，表單不會留在那邊讓人再按一次
     const pn = document.getElementById('panel'); delete pn.dataset.mode; delete pn.dataset.sig;
