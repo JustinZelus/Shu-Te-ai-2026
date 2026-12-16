@@ -17,8 +17,14 @@
   .stage { position:relative; width:min(100%,440px); margin:0 auto; }
   .pointer { position:absolute; top:-6px; left:50%; transform:translateX(-50%); border-left:16px solid transparent; border-right:16px solid transparent; border-top:30px solid var(--ink); z-index:2; }
   canvas { width:100%; height:auto; display:block; }
-  .who { display:flex; gap:8px; width:min(100%,440px); margin:16px auto 0; }
-  .who input { flex:1; font:inherit; font-size:17px; padding:12px 14px; border:2px solid var(--line); border-radius:14px; background:#fff; color:var(--ink); }
+  .who { width:min(100%,440px); margin:16px auto 0; }
+  .who textarea { width:100%; height:92px; resize:vertical; font:inherit; font-size:16px; padding:10px 12px; border:2px solid var(--line); border-radius:14px; background:#fff; color:var(--ink); }
+  .who .bar { display:flex; gap:8px; align-items:center; margin-top:8px; }
+  .who .bar span { flex:1; font-size:14px; font-weight:700; color:var(--muted); }
+  .spin.alt { background:#fff; color:var(--orange-d); box-shadow:inset 0 0 0 2px var(--orange); font-size:16px; }
+  .roster { display:flex; flex-wrap:wrap; gap:6px; font-size:14px; }
+  .roster span { background:#F6E7D4; border-radius:99px; padding:3px 10px; }
+  .roster span.done { background:#E4EFDC; color:#4E7A33; }
   .spin { font:inherit; font-size:19px; font-weight:800; color:#fff; background:var(--orange); border:0; border-radius:14px; padding:12px 22px; cursor:pointer; box-shadow:0 4px 0 var(--orange-d); white-space:nowrap; }
   .spin:disabled { opacity:.5; cursor:default; box-shadow:none; }
   .done-msg { text-align:center; font-weight:800; color:var(--orange-d); margin-top:10px; min-height:1.4em; }
@@ -64,8 +70,8 @@
         <canvas id="wheel" width="880" height="880" aria-label="抽獎轉盤"></canvas>
       </div>
       <div class="who">
-        <input id="name" placeholder="抽獎人名字（可不填）" aria-label="抽獎人名字">
-        <button class="spin" id="spin">開始抽獎</button>
+        <textarea id="roster" placeholder="參加名單：一次貼上很多名字，一行一個，或用逗號分隔（可以不填）" aria-label="參加名單"></textarea>
+        <div class="bar"><span id="rosterInfo">還沒抽：0 人</span><button class="spin alt" id="all">全部連抽</button><button class="spin" id="spin">開始抽獎</button></div>
       </div>
       <div class="done-msg" id="doneMsg" role="status"></div>
     </div>
@@ -82,6 +88,10 @@
         </div>
         <table class="edit" id="editTable" hidden aria-label="修改獎項"><tbody id="editRows"></tbody></table>
         <div class="row-btns" id="editBtns" hidden><button id="addRow">＋ 新增獎項</button><button id="applyEdit">套用並重新開始</button></div>
+      </div>
+      <div class="panel">
+        <h2>參加名單 <small id="rosterCount">0 人</small></h2>
+        <div class="roster" id="rosterList"><span class="empty">還沒有名單</span></div>
       </div>
       <div class="panel">
         <h2>得獎紀錄 <small id="count">0 筆</small></h2>
@@ -105,11 +115,15 @@
 <script>
 const COLORS = ['#E8553D','#F2873A','#F5B83D','#7DB24A','#3FA6A0','#5B8DEF','#9C7CF4','#E77FA8'];
 const DEFAULTS = [['飲料免費兌換券',2],['第二杯半價',8],['免費加料',15],['10 元折價券',25],['謝謝參加',50]];
-let prizes = [], log = [], angle = 0, spinning = false;
+let prizes = [], log = [], angle = 0, spinning = false, people = [], drawn = new Set();
 const $ = id => document.getElementById(id);
 const wheel = $('wheel'), ctx = wheel.getContext('2d');
 
-function load(list) { prizes = list.map(([name, total], i) => ({ name, total, left: total, color: COLORS[i % COLORS.length] })); log = []; angle = 0; }
+function load(list) { prizes = list.map(([name, total], i) => ({ name, total, left: total, color: COLORS[i % COLORS.length] })); log = []; angle = 0; drawn = new Set(); }
+function parseRoster() { people = [...new Set($('roster').value.split(/[\n,，、]+/).map(x => x.trim()).filter(Boolean))]; }
+const waiting = () => people.filter(n => !drawn.has(n));
+function pickPrize() { const T = remaining(); let r = Math.random() * T; for (const p of live()) { r -= p.left; if (r < 0) return p; } return live().pop(); }
+function nextPerson() { const w = waiting(); return w.length ? w[Math.floor(Math.random() * w.length)] : null; }
 const remaining = () => prizes.reduce((a, p) => a + p.left, 0);
 const live = () => prizes.filter(p => p.left > 0);
 
@@ -152,8 +166,14 @@ function render() {
   $('left').textContent = `剩 ${T}／${all} 次`;
   $('count').textContent = `${log.length} 筆`;
   $('log').innerHTML = log.length ? log.slice().reverse().map(r => `<li><b>${esc(r.who)}</b><span>${esc(r.prize)}</span><time>${r.time}</time></li>`).join('') : '<li class="empty">還沒有人抽</li>';
-  $('spin').disabled = spinning || !T;
-  $('doneMsg').textContent = T ? '' : '獎項已全部抽完';
+  const w = waiting();
+  $('rosterInfo').textContent = people.length ? `還沒抽：${w.length} 人` : '沒有名單也可以直接抽';
+  $('rosterCount').textContent = `${people.length} 人`;
+  $('rosterList').innerHTML = people.length ? people.map(n => `<span class="${drawn.has(n) ? 'done' : ''}">${drawn.has(n) ? '✓ ' : ''}${esc(n)}</span>`).join('') : '<span class="empty">還沒有名單</span>';
+  const noOne = people.length > 0 && !w.length;
+  $('spin').disabled = spinning || !T || noOne;
+  $('all').disabled = spinning || !T || !w.length;
+  $('doneMsg').textContent = !T ? '獎項已全部抽完' : (people.length && !waiting().length ? '名單上的人都抽過了' : '');
   draw();
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -161,9 +181,9 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 $('spin').onclick = () => {
   const T = remaining(); if (spinning || !T) return;
   spinning = true; render();
-  let r = Math.random() * T, idx = 0; const L = live();
-  for (; idx < L.length; idx++) { r -= L[idx].left; if (r < 0) break; }
-  const p = L[Math.min(idx, L.length - 1)];
+  const person = people.length ? nextPerson() : null;
+  if (people.length && !person) { spinning = false; return render(); }
+  const L = live(); const p = pickPrize();
   let start = 0; for (const q of L) { if (q === p) break; start += Math.PI * 2 * q.left / T; }
   const sweep = Math.PI * 2 * p.left / T;
   const target = -(start + sweep * (0.15 + Math.random() * 0.7));
@@ -173,16 +193,24 @@ $('spin').onclick = () => {
   (function step(now) {
     const t = Math.min(1, (now - t0) / dur); angle = a0 + delta * ease(t); draw();
     if (t < 1) return requestAnimationFrame(step);
-    const who = $('name').value.trim() || '（未填名字）';
+    const who = person || '（未填名字）'; if (person) drawn.add(person);
     p.left -= 1; log.push({ who, prize: p.name, time: new Date().toLocaleTimeString('zh-TW', { hour12: false }) });
-    spinning = false; $('name').value = '';
+    spinning = false;
     $('winner').textContent = `恭喜 ${who} 抽中`; $('prize').textContent = p.name;
     $('modal').classList.add('show'); $('close').focus();
     if (p === prizes[0]) confetti();
     render();
   })(t0);
 };
-$('close').onclick = () => { $('modal').classList.remove('show'); $('name').focus(); };
+$('close').onclick = () => { $('modal').classList.remove('show'); };
+$('roster').addEventListener('input', () => { parseRoster(); render(); });
+$('all').onclick = () => {
+  if (spinning) return; let n = 0; const t = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+  for (const person of waiting().sort(() => Math.random() - 0.5)) {
+    if (!remaining()) break; const p = pickPrize(); p.left -= 1; drawn.add(person); log.push({ who: person, prize: p.name, time: t }); n++;
+  }
+  render(); toast(`連抽完成：${n} 人`);
+};
 $('reset').onclick = () => { if (confirmReset()) { load(prizes.map(p => [p.name, p.total])); render(); } };
 function confirmReset() { return log.length === 0 || window.confirm('要把數量和得獎紀錄都恢復成一開始的樣子嗎？'); }
 
