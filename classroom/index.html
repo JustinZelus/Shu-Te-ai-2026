@@ -176,6 +176,8 @@ textarea:focus{border-color:var(--accent2)}
 .staff .tag{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);background:#fff;color:#5E3B1E;font-size:clamp(10px,1.3vw,13px);font-weight:900;padding:1px 9px;border-radius:99px;box-shadow:0 2px 0 rgba(94,59,30,.25);white-space:nowrap;letter-spacing:.1em}
 .staff .bob{animation:bob 3.2s ease-in-out infinite;transform-origin:60px 170px}
 .staff.a .bob{animation-delay:-1.6s}
+.staff.y .bob{animation-delay:-.8s}
+.staff.y .eyes{animation-delay:-3.3s}
 .staff .eyes{animation:blink 4.6s infinite;transform-box:fill-box;transform-origin:center}
 .staff.a .eyes{animation-delay:-2.1s}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
@@ -201,7 +203,7 @@ textarea:focus{border-color:var(--accent2)}
 </style>
 </head>
 <body>
-<div id="demo" class="demo" hidden>試用模式：資料只存在這台電腦的瀏覽器，開兩個分頁就能模擬老師和學生。老師密碼 <b>1217</b>、瑩瑩老師 <b>1219</b>、助教 <b>1218</b>。</div>
+<div id="demo" class="demo" hidden>試用模式：資料只存在這台電腦的瀏覽器，開兩個分頁就能模擬老師和學生。老師密碼 <b>1217</b>、瑩怡老師 <b>1219</b>、助教 <b>1218</b>。</div>
 <div class="wrap" id="app"></div>
 <div class="pop" id="pop"><div class="card" id="popc"></div></div>
 <div class="qrbig" id="qrbig" role="dialog" aria-label="放大的簽到 QR code"><div class="qrbox"><div id="qrbigc"></div><p class="u" id="qrbigu"></p><p class="x">掃描簽到・點任意處關閉</p></div></div>
@@ -212,11 +214,11 @@ textarea:focus{border-color:var(--accent2)}
 // ===== 設定 =====
 // 部署 Google Apps Script 後，把「網頁應用程式網址」貼在這裡；空白就是試用模式。
 const API_URL = 'https://script.google.com/macros/s/AKfycbwDtX11KERxBeMvcNW0Ej3Kx6YqvKZgN6D6BzUFqbxAQ67N-iIYNBiICvCKvGLGzqzF/exec';
-const DEMO_STAFF = { '1217': { role: 'teacher', name: '老師' }, '1219': { role: 'teacher2', name: '瑩瑩老師' }, '1218': { role: 'ta', name: '助教' } };
+const DEMO_STAFF = { '1217': { role: 'teacher', name: '老師' }, '1219': { role: 'teacher2', name: '瑩怡老師' }, '1218': { role: 'ta', name: '助教' } };
 
 // 共用邏輯：網頁的「試用模式」和 Google Apps Script 後端用同一份。
 var SEATS = 20, ROW = 5, MAXSEAT = 200;
-// STAFF：{ 密碼: { role, name } }，老師、瑩瑩老師、助教都在這裡
+// STAFF：{ 密碼: { role, name } }，老師、瑩怡老師、助教都在這裡
 function core(db, p, now, STAFF) {
   db.students = db.students || {};
   db.questions = db.questions || [];
@@ -430,11 +432,11 @@ function seatSVG(st) {
 
 // ---------- 講台上的老師和助教 ----------
 function staffSVG(kind) {
-  const T = kind === 'teacher';
-  const skin = T ? '#E8BA92' : '#F7DEC9', hair = T ? '#1D1917' : '#191514', suit = T ? '#33373F' : '#262B3A';
+  const T = kind === 'teacher', Y = kind === 'teacher2';
+  const skin = T ? '#E8BA92' : Y ? '#F3D2B5' : '#F7DEC9', hair = T ? '#1D1917' : Y ? '#2E1F18' : '#191514', suit = T ? '#33373F' : Y ? '#8A6549' : '#262B3A';
   const dsuit = shade(suit, .72), dskin = shade(skin, .9), hl = shade(hair, 2.6);
   // 長髮在身體後面
-  const backHair = T ? '' : `<path d="M34 52 C29 20 91 20 86 52 L89 112 C80 114 76 104 75 88 L45 88 C44 104 40 114 31 112 Z" fill="${hair}"/>`;
+  const backHair = T ? '' : Y ? `<path d="M33 54 C29 20 91 20 87 54 L88 78 C82 81 77 77 76 70 L44 70 C43 77 38 81 32 78 Z" fill="${hair}"/>` : `<path d="M34 52 C29 20 91 20 86 52 L89 112 C80 114 76 104 75 88 L45 88 C44 104 40 114 31 112 Z" fill="${hair}"/>`;
   const legs = `<rect x="45" y="132" width="13" height="34" rx="4" fill="${dsuit}"/><rect x="62" y="132" width="13" height="34" rx="4" fill="${dsuit}"/>
     <ellipse cx="50" cy="168" rx="9" ry="4.5" fill="#17181C"/><ellipse cx="70" cy="168" rx="9" ry="4.5" fill="#17181C"/>`;
   // 西裝外套敞開，內搭白色 T 恤
@@ -448,7 +450,7 @@ function staffSVG(kind) {
   const armL = `<path d="M35 96 C30 108 28 120 28 130" stroke="${suit}" stroke-width="12" stroke-linecap="round" fill="none"/><circle cx="28" cy="134" r="5.5" fill="${skin}"/>`;
   const armR = T
     ? `<path d="M85 96 C90 108 92 120 91 129" stroke="${suit}" stroke-width="12" stroke-linecap="round" fill="none"/><rect x="88" y="124" width="7" height="15" rx="3" fill="#2A2C31"/><circle cx="91.5" cy="128" r="1.4" fill="#E0563F"/><circle cx="91" cy="134" r="5.5" fill="${skin}"/>`
-    : `<path d="M85 96 C92 106 92 116 86 122" stroke="${suit}" stroke-width="12" stroke-linecap="round" fill="none"/><g transform="rotate(-8 80 120)"><rect x="70" y="106" width="22" height="29" rx="3" fill="#3A3F4B"/><rect x="72.5" y="109" width="17" height="23" rx="1.5" fill="#BFE4EC"/><path d="M75 114 H87 M75 118 H85 M75 122 H87" stroke="#6FA9B8" stroke-width="1.3" stroke-linecap="round"/></g><circle cx="84" cy="124" r="5.5" fill="${skin}"/>`;
+    : Y ? `<path d="M85 96 C92 106 92 116 86 122" stroke="${suit}" stroke-width="12" stroke-linecap="round" fill="none"/><g transform="rotate(-10 80 120)"><rect x="70" y="106" width="21" height="27" rx="2.5" fill="#B5483A"/><rect x="72" y="108" width="17" height="23" rx="1.5" fill="#C95B4B"/><path d="M75 114 H86 M75 118 H84" stroke="#F6E3C8" stroke-width="1.4" stroke-linecap="round"/><rect x="70" y="106" width="3" height="27" fill="#8E3327"/></g><circle cx="84" cy="124" r="5.5" fill="${skin}"/>` : `<path d="M85 96 C92 106 92 116 86 122" stroke="${suit}" stroke-width="12" stroke-linecap="round" fill="none"/><g transform="rotate(-8 80 120)"><rect x="70" y="106" width="22" height="29" rx="3" fill="#3A3F4B"/><rect x="72.5" y="109" width="17" height="23" rx="1.5" fill="#BFE4EC"/><path d="M75 114 H87 M75 118 H85 M75 122 H87" stroke="#6FA9B8" stroke-width="1.3" stroke-linecap="round"/></g><circle cx="84" cy="124" r="5.5" fill="${skin}"/>`;
   const neck = `<rect x="53" y="70" width="14" height="15" rx="5" fill="${dskin}"/>`;
   const ears = T ? `<circle cx="34.5" cy="54" r="4.2" fill="${skin}"/><circle cx="85.5" cy="54" r="4.2" fill="${skin}"/>` : '';
   const face = T ? `<ellipse cx="60" cy="50" rx="25.5" ry="27" fill="${skin}"/><path d="M38 60 C42 74 52 77 60 77 C68 77 78 74 82 60" fill="${skin}"/>`
@@ -461,6 +463,10 @@ function staffSVG(kind) {
        <path d="M44.5 35 C43 26 46.5 18 53 14" stroke="#7C828C" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".7"/>
        <g stroke="#9AA1AC" fill="none" stroke-linecap="round" opacity=".5"><path d="M51 23 C60 15.5 73 15 83 22" stroke-width="1.4"/><path d="M53.5 28 C62 21.5 74 21 84.5 29" stroke-width="1.1"/><path d="M49 17.5 C57 10.5 69 9.5 78 13" stroke-width="1.1"/></g>
        <path d="M58 11.5 C66 9.5 74 11 79 15" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".35"/>`
+    : Y ? `<path d="M34.5 56 C31 30 45 21 60 21 C77 21 89 31 85.5 56 L84 60 C84 50 82 44 78 40 C70 44 56 45 42 47 C38 50 36 54 35.5 60 Z" fill="${hair}"/>
+       <path d="M42 47 C52 44 66 41 78 34 C74 40 64 46 52 48 Z" fill="${shade(hair, 1.35)}" opacity=".55"/>
+       <path d="M35 56 C33 64 34 72 36 78 C40 78 42 74 42 70 L40 58 Z M85 56 C87 64 86 72 84 78 C80 78 78 74 78 70 L80 58 Z" fill="${hair}"/>
+       <path d="M48 27 C56 23.5 66 24 73 28" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".22"/>`
     : `<path d="M60 22 C44 20 33 30 34 52 C34 40 44 27 60 25 C76 27 86 40 86 52 C87 30 76 20 60 22 Z" fill="${hair}"/>
        <path d="M35 46 C31 72 35 92 32 112 C39 112 43 103 44 90 C42 80 39 72 37.5 62 C37 56 37 51 37.5 47 Z" fill="${hair}"/>
        <path d="M85 46 C89 72 85 92 88 112 C81 112 77 103 76 90 C78 80 81 72 82.5 62 C83 56 83 51 82.5 47 Z" fill="${hair}"/>
@@ -488,7 +494,7 @@ function renderRoom(container, opts = {}) {
   const ask = {}; (state ? state.questions : []).filter(q => q.st === 'open' && q.seat).sort((a, b) => a.t - b.t).forEach(q => ask[q.seat] = q.text);
   const n = state ? state.seats : 20;
   if (!container.firstChild) {
-    container.innerHTML = `<div class="room ${opts.big ? 'big' : ''}"><div class="wall"><div class="board"><h2>樹德 AI 分享課</h2><p>跟 AI 合作的第一步</p><p class="loc">📍 管理大樓 T506 教室</p><div class="chalk"></div></div><div class="stage"><div class="staff t">${staffSVG('teacher')}<span class="tag">老師</span></div><div class="podium"><span>講台</span></div><div class="staff a">${staffSVG('ta')}<span class="tag">助教</span></div></div></div><div class="floor"><div class="grid"></div></div></div>`;
+    container.innerHTML = `<div class="room ${opts.big ? 'big' : ''}"><div class="wall"><div class="board"><h2>樹德 AI 分享課</h2><p>跟 AI 合作的第一步</p><p class="loc">📍 管理大樓 T506 教室</p><div class="chalk"></div></div><div class="stage"><div class="staff t">${staffSVG('teacher')}<span class="tag">老師</span></div><div class="staff y">${staffSVG('teacher2')}<span class="tag">瑩怡老師</span></div><div class="podium"><span>講台</span></div><div class="staff a">${staffSVG('ta')}<span class="tag">助教</span></div></div></div><div class="floor"><div class="grid"></div></div></div>`;
   }
   const grid = container.querySelector('.grid');
   if (grid.children.length !== n) grid.innerHTML = Array.from({ length: n }, (_, i) => `<div class="seat" data-seat="${i + 1}"></div>`).join('');
