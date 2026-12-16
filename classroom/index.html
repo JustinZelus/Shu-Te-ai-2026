@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>課堂簽到｜樹德 AI 分享課</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --wall:#F4EBDD; --floor1:#E4CBA6; --floor2:#DDBF95; --ink:#2E2620; --muted:#7D6E5E;
+  --board:#2F4F45; --board2:#3A6155; --wood:#B9824F; --wood2:#9A6A3E; --woodTop:#D6A26C;
+  --card:#FFFBF4; --line:#EADCC6; --accent:#E2704F; --accent2:#2E8C82; --gold:#F2B84B;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink);background:var(--wall);-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer;border:0}
+input,textarea{font:inherit}
+.demo{background:#3B3029;color:#FCE9CF;font-size:13px;text-align:center;padding:6px 10px}
+.demo b{color:var(--gold)}
+
+/* ---------- classroom ---------- */
+.room{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 10px 30px rgba(80,55,30,.18),0 0 0 1px rgba(120,90,50,.12)}
+.wall{background:linear-gradient(#F7EFE3,#EFE3D0);padding:18px 18px 0;position:relative}
+.wall:before{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(#C99A68,#B5834F)}
+.board{margin:0 auto;max-width:560px;background:radial-gradient(ellipse at 30% 20%,var(--board2),var(--board));border:10px solid #8A5A35;border-radius:10px;padding:14px 18px;color:#F1F5EE;text-align:center;box-shadow:inset 0 0 30px rgba(0,0,0,.25),0 6px 0 #6E4527;position:relative}
+.board h2{margin:0;font-size:clamp(18px,3.2vw,30px);font-weight:900;letter-spacing:.06em;font-family:"Noto Sans TC",sans-serif}
+.board p{margin:4px 0 0;font-size:clamp(12px,1.6vw,16px);opacity:.85}
+.board .chalk{position:absolute;right:16px;bottom:-14px;width:46px;height:8px;background:#F4F1E8;border-radius:3px;box-shadow:-56px 0 0 #F2B6A0}
+.podium{width:150px;height:34px;margin:22px auto 0;background:linear-gradient(var(--woodTop),var(--wood));border-radius:8px 8px 0 0;position:relative;box-shadow:0 -2px 0 rgba(255,255,255,.35) inset}
+.podium span{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:700;color:#5E3B1E;letter-spacing:.2em}
+.floor{background:repeating-linear-gradient(90deg,var(--floor1) 0 70px,var(--floor2) 70px 72px);padding:22px 14px 26px;position:relative}
+.floor:before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(90,60,30,.12),transparent 30%);pointer-events:none}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 10px;max-width:760px;margin:0 auto;position:relative}
+.seat{position:relative;text-align:center;border-radius:14px;padding:2px 0 4px;transition:transform .2s}
+.seat svg{width:100%;height:auto;display:block;overflow:visible}
+.seat .nm{font-size:clamp(11px,1.5vw,15px);font-weight:700;margin-top:-2px;min-height:1.4em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.seat .num{color:rgba(94,59,30,.45);font-weight:700}
+.seat .badge{position:absolute;top:2px;right:4px;background:var(--gold);color:#4A3311;font-size:clamp(10px,1.3vw,13px);font-weight:900;border-radius:99px;padding:1px 7px;box-shadow:0 2px 0 #C98F1F}
+.seat.me .nm{color:var(--accent)}
+.seat.me:after{content:"你";position:absolute;top:2px;left:4px;background:var(--accent);color:#fff;font-size:11px;font-weight:900;border-radius:99px;padding:1px 7px}
+.seat.click{cursor:pointer}
+.seat.click:hover{transform:translateY(-3px)}
+.seat.new .who{animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:translateY(30px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+.arm{transform-origin:84px 70px;animation:wave 1s ease-in-out infinite}
+@keyframes wave{0%,100%{transform:rotate(0)}50%{transform:rotate(9deg)}}
+.seat.hand .nm{color:var(--accent)}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+header.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+header.top h1{margin:0;font-size:18px;font-weight:900;flex:1}
+header.top h1 small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 2px 10px rgba(80,55,30,.08);border:1px solid var(--line)}
+.field{display:block;margin-bottom:10px}
+.field span{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.field input{width:100%;border:2px solid var(--line);border-radius:12px;padding:12px 14px;font-size:17px;background:#fff;outline:none}
+.field input:focus{border-color:var(--accent2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:14px;padding:12px 18px;font-weight:900;font-size:16px;background:var(--accent2);color:#fff;box-shadow:0 3px 0 #1F6B63}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #1F6B63}
+.btn.alt{background:#fff;color:var(--ink);box-shadow:0 3px 0 var(--line);border:1px solid var(--line)}
+.btn.warn{background:var(--accent);box-shadow:0 3px 0 #B4533A}
+.btn.block{width:100%}
+.btn.sm{padding:7px 12px;font-size:14px;border-radius:10px}
+.msg{min-height:1.4em;font-size:14px;font-weight:700;color:var(--accent);margin:8px 0 0}
+.hint{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.6}
+
+/* student */
+.stu{display:grid;gap:14px}
+.mecard{display:flex;gap:14px;align-items:center}
+.mecard .av{width:96px;flex:none}
+.mecard h3{margin:0;font-size:20px}
+.mecard p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.pts{display:inline-block;margin-top:6px;background:var(--gold);color:#4A3311;font-weight:900;border-radius:99px;padding:2px 10px;font-size:14px}
+.handbtn{font-size:22px;padding:18px}
+.handbtn.up{background:var(--accent);box-shadow:0 3px 0 #B4533A}
+textarea{width:100%;min-height:84px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;resize:vertical;outline:none;background:#fff}
+textarea:focus{border-color:var(--accent2)}
+
+/* teacher */
+.tea{display:grid;grid-template-columns:1fr 360px;gap:16px;align-items:start}
+@media (max-width:900px){.tea{grid-template-columns:1fr}}
+.side{display:grid;gap:12px}
+.side h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:6px}
+.side h3 .ct{margin-left:auto;background:var(--accent);color:#fff;border-radius:99px;font-size:12px;padding:1px 8px}
+.qr{display:flex;gap:12px;align-items:center}
+.qr #qr{width:112px;height:112px;flex:none;background:#fff;border-radius:10px;padding:6px}
+.qr #qr img,.qr #qr svg{width:100%;height:100%}
+.qr p{margin:0;font-size:13px;color:var(--muted);word-break:break-all}
+.qr b{display:block;font-size:20px;color:var(--ink)}
+.list{display:grid;gap:8px;max-height:240px;overflow:auto}
+.item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.item .h{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px}
+.item .h small{color:var(--muted);font-weight:500;margin-left:auto}
+.item .tx{font-size:15px;margin:4px 0 6px;line-height:1.5}
+.item .acts{display:flex;gap:6px}
+.empty{color:var(--muted);font-size:13px}
+.rank li{display:flex;justify-content:space-between;font-size:14px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.rank{list-style:none;margin:0;padding:0;max-height:200px;overflow:auto}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.pop{position:fixed;inset:0;background:rgba(40,28,18,.35);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+.pop.on{display:flex}
+.pop .card{width:min(340px,100%)}
+.pop h3{margin:0 0 2px}
+.pop .sub{color:var(--muted);font-size:14px;margin:0 0 12px}
+.pop .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.big .grid{gap:22px 18px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:10px 18px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}
+.toast.on{opacity:1}
+.gate{max-width:360px;margin:12vh auto}
+
+/* board */
+.board-list{display:grid;gap:10px}
+.post{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.post.mine{border-color:var(--accent2);box-shadow:0 0 0 2px rgba(46,140,130,.12)}
+.post .h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.post .h small{color:var(--muted);font-weight:500}
+.chip{margin-left:auto;font-size:12px;font-weight:900;border-radius:99px;padding:1px 9px;white-space:nowrap}
+.chip.open{background:#FDE7DF;color:#B4533A}
+.chip.done{background:#DDF1EC;color:#1F6B63}
+.post .tx{font-size:15px;line-height:1.6;margin:6px 0 0;white-space:pre-wrap;word-break:break-word}
+.reply{margin-top:8px;background:#F4F8F6;border-left:4px solid var(--accent2);border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.reply b{display:block;font-size:12px;color:var(--accent2)}
+.post textarea{min-height:58px;font-size:15px;margin-top:8px}
+.post .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.stu{grid-template-columns:1fr}
+@media (min-width:820px){.stu{grid-template-columns:380px 1fr;align-items:start}.stu .left{position:sticky;top:12px}}
+.left{display:grid;gap:14px}
+#panel{display:grid;gap:12px}
+.bd h3{margin:0 0 10px;font-size:16px;display:flex;gap:6px;align-items:center}
+.bd h3 .ct{margin-left:auto;background:var(--accent);color:#fff;border-radius:99px;font-size:12px;padding:1px 8px}
+.bd .scroll{max-height:60vh;overflow:auto;padding-right:2px}
+</style>
+</head>
+<body>
+<div id="demo" class="demo" hidden>試用模式：資料只存在這台電腦的瀏覽器，開兩個分頁就能模擬老師和學生。老師密碼 <b>1217</b>。</div>
+<div class="wrap" id="app"></div>
+<div class="pop" id="pop"><div class="card" id="popc"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+// ===== 設定 =====
+// 部署 Google Apps Script 後，把「網頁應用程式網址」貼在這裡；空白就是試用模式。
+const API_URL = '';
+const DEMO_PIN = '1217';
+
+// 共用邏輯：網頁的「試用模式」和 Google Apps Script 後端用同一份。
+var SEATS = 20;
+function core(db, p, now, PIN) {
+  db.students = db.students || {};
+  db.questions = db.questions || [];
+  db.seq = db.seq || 0;
+  var S = db.students, a = p.action, teacher = !!PIN && p.pin === PIN;
+  function bySeat(seat) { for (var k in S) if (S[k].seat === seat) return k; return null; }
+  function auth() {
+    var sid = String(p.sid || '').toUpperCase();
+    return S[sid] && S[sid].token === p.token ? S[sid] : null;
+  }
+  function view() {
+    var st = [], qs = [];
+    for (var k in S) {
+      var x = S[k], o = { seat: x.seat, nick: x.nick, hand: x.hand || 0, q: x.q || 0 };
+      if (teacher) { o.sid = k; o.t = x.t; }
+      st.push(o);
+    }
+    db.questions.slice(-60).forEach(function (q) {
+      if (q.st === 'skip') return;
+      var s = S[q.sid];
+      var o = { id: q.id, text: q.text, t: q.t, st: q.st, reply: q.reply || '', rt: q.rt || 0, nick: s ? s.nick : (q.nick || ''), seat: s ? s.seat : 0 };
+      if (teacher) o.sid = q.sid;
+      qs.push(o);
+    });
+    return { ok: true, teacher: teacher, seats: SEATS, students: st, questions: qs, now: now };
+  }
+  if (a === 'state') return view();
+  if (a === 'join') {
+    var sid = String(p.sid || '').trim().toUpperCase(), nick = String(p.nick || '').trim();
+    if (!/^[A-Z0-9]{4,12}$/.test(sid)) return { ok: false, msg: '學號格式不對（英文字母或數字，4 到 12 碼）' };
+    if (nick.length < 1 || nick.length > 8) return { ok: false, msg: '名字請填 1 到 8 個字' };
+    if (S[sid] && S[sid].token !== p.token) return { ok: false, msg: '這個學號已經簽到了。換手機的話，請舉手找老師' };
+    var seat = S[sid] ? S[sid].seat : 0;
+    if (!seat) { for (var i = 1; i <= SEATS; i++) if (!bySeat(i)) { seat = i; break; } }
+    if (!seat) return { ok: false, msg: '座位滿了，請舉手找老師' };
+    var token = S[sid] ? S[sid].token : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    S[sid] = { nick: nick, seat: seat, token: token, t: S[sid] ? S[sid].t : now, hand: S[sid] ? S[sid].hand : 0, q: S[sid] ? S[sid].q : 0 };
+    return { ok: true, token: token, sid: sid, seat: seat };
+  }
+  if (a === 'hand') {
+    var me = auth(); if (!me) return { ok: false, msg: '請重新簽到' };
+    me.hand = p.up ? now : 0; return { ok: true };
+  }
+  if (a === 'ask') {
+    var me2 = auth(); if (!me2) return { ok: false, msg: '請重新簽到' };
+    var text = String(p.text || '').trim().slice(0, 200);
+    if (!text) return { ok: false, msg: '請先寫下你的問題' };
+    db.questions.push({ id: ++db.seq, sid: String(p.sid).toUpperCase(), nick: me2.nick, text: text, t: now, st: 'open' });
+    if (db.questions.length > 300) db.questions = db.questions.slice(-300);
+    return { ok: true };
+  }
+  if (a === 'checkpin') return { ok: teacher };
+  if (!teacher) return { ok: false, msg: '老師密碼不對' };
+  if (a === 'award') { var s1 = S[p.sid]; if (s1) s1.q = Math.max(0, (s1.q || 0) + (p.d || 1)); return { ok: true }; }
+  if (a === 'lower') { var s2 = S[p.sid]; if (s2) s2.hand = 0; return { ok: true }; }
+  if (a === 'resolve') {
+    db.questions.forEach(function (q) {
+      if (q.id !== p.id) return;
+      if (p.skip) { q.st = 'skip'; return; }
+      var reply = String(p.reply || '').trim().slice(0, 300);
+      if (reply) { q.reply = reply; q.rt = now; }
+      if (q.st === 'open') { q.st = 'done'; if (p.award && S[q.sid]) { S[q.sid].q = (S[q.sid].q || 0) + 1; q.awarded = true; } }
+    });
+    return { ok: true };
+  }
+  if (a === 'kick') { delete S[p.sid]; return { ok: true }; }
+  if (a === 'reset') { db.students = {}; db.questions = []; db.seq = 0; return { ok: true }; }
+  return { ok: false, msg: 'unknown action' };
+}
+
+
+const isTeacher = new URLSearchParams(location.search).has('t');
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = { g(k) { try { return localStorage.getItem(k) } catch (e) { return null } }, s(k, v) { try { localStorage.setItem(k, v) } catch (e) {} }, d(k) { try { localStorage.removeItem(k) } catch (e) {} } };
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
+
+// ---------- API ----------
+async function api(action, data = {}) {
+  const p = Object.assign({ action }, data);
+  if (!API_URL) {
+    let db = {}; try { db = JSON.parse(store.g('cls-demo') || '{}') } catch (e) {}
+    const before = JSON.stringify(db), r = core(db, p, Date.now(), DEMO_PIN);
+    if (JSON.stringify(db) !== before) store.s('cls-demo', JSON.stringify(db));
+    return JSON.parse(JSON.stringify(r));
+  }
+  const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(p) });
+  return res.json();
+}
+
+// ---------- characters ----------
+const SKIN = ['#F8D9BF', '#F0C39F', '#DEA57D', '#C08557', '#94603F', '#6E452D'];
+const HAIR = ['#231C19', '#3E2A20', '#6B4226', '#9A6232', '#D8A646', '#E7C77A', '#B8452F', '#3A4C78', '#C8C1B7', '#D98BA6'];
+const TOPS = ['#E8735A', '#3F9C96', '#F0B648', '#7D8BDA', '#5D9D6C', '#D97C9C', '#556A90', '#E39A4C', '#9C6FC0', '#4BA3C7', '#C9533F', '#86A84A'];
+const SUITS = ['#2F3A52', '#3B3B40', '#5B4636', '#2E4A43', '#5A3346'];
+const STYLES = ['short', 'long', 'bun', 'pony', 'curly', 'cap', 'beanie', 'side', 'bob', 'spiky', 'afro', 'braids', 'beret', 'hijab', 'buzz'];
+const OUTFITS = ['tee', 'hoodie', 'suit', 'stripe', 'cardigan', 'denim', 'turtle', 'overall'];
+let uid = 0;
+function hash(s) { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v * f)))); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); }
+function look(key, seat) {
+  const h = hash(key + '|' + seat), r = k => (h >>> k);
+  const style = STYLES[(seat * 4 + (h % 15)) % 15];
+  const outfit = OUTFITS[(seat * 3 + (r(5) % 8)) % 8];
+  return {
+    style, outfit, hair: HAIR[r(3) % 10], skin: SKIN[r(7) % 6], c1: outfit === 'suit' ? SUITS[r(10) % 5] : TOPS[r(10) % 12], c2: TOPS[(r(14) + 5) % 12], hat: TOPS[(r(18) + 3) % 12],
+    glasses: (r(21) % 10) < 3 ? ((r(23) % 2) ? 'round' : 'square') : '', ear: (r(24) % 10) < 3 && !['hijab', 'beanie', 'afro'].includes(style),
+    beard: (r(26) % 10) < 3 && ['short', 'side', 'spiky', 'buzz', 'cap'].includes(style), freckle: (r(28) % 10) < 2, lash: ['long', 'bun', 'pony', 'bob', 'braids', 'hijab', 'beret'].includes(style) && (r(29) % 2 === 0)
+  };
+}
+const TORSO = 'M34 96 C34 72 46 63 60 63 C74 63 86 72 86 96 Z';
+function outfitSVG(L) {
+  const { outfit: o, c1, c2, skin } = L, d1 = shade(c1, .78), id = 'c' + (++uid);
+  const neck = `<path d="M54 63 Q60 70 66 63" fill="${shade(skin, .92)}"/>`;
+  if (o === 'tee') return `<path d="${TORSO}" fill="${c1}"/>${neck}<circle cx="60" cy="78" r="4.5" fill="${c2}"/><circle cx="60" cy="78" r="2" fill="#fff" opacity=".7"/>`;
+  if (o === 'hoodie') return `<path d="${TORSO}" fill="${c1}"/><path d="M45 67 C47 59 73 59 75 67 C70 63 50 63 45 67 Z" fill="${d1}"/><path d="M57 67 L56 79 M63 67 L64 79" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="56" cy="80" r="1.3" fill="#fff"/><circle cx="64" cy="80" r="1.3" fill="#fff"/>`;
+  if (o === 'suit') return `<path d="${TORSO}" fill="${c1}"/><path d="M53 63 L60 82 L67 63 Z" fill="#fff"/><path d="M58.4 66 L61.6 66 L62.6 78 L60 82 L57.4 78 Z" fill="${c2}"/><path d="M58 66 L60 63.5 L62 66 Z" fill="${shade(c2, .8)}"/><path d="M52.5 63 L57.5 77 M67.5 63 L62.5 77" stroke="${d1}" stroke-width="2.2"/><circle cx="73" cy="80" r="1.2" fill="${shade(c1, 1.4)}"/>`;
+  if (o === 'stripe') return `<clipPath id="${id}"><path d="${TORSO}"/></clipPath><path d="${TORSO}" fill="#F7F3EA"/><g clip-path="url(#${id})" stroke="${c1}" stroke-width="3">${[68, 74, 80, 86, 92].map(y => `<path d="M30 ${y} H90"/>`).join('')}</g>${neck}`;
+  if (o === 'cardigan') return `<path d="${TORSO}" fill="${c2}"/>${neck}<path d="M34 96 C34 72 46 63 55 63 L58 96 Z" fill="${c1}"/><path d="M86 96 C86 72 74 63 65 63 L62 96 Z" fill="${c1}"/>${[73, 80, 87].map(y => `<circle cx="56.5" cy="${y}" r="1.2" fill="${shade(c1, 1.35)}"/>`).join('')}`;
+  if (o === 'denim') { const b = ['#5B7DB1', '#4A6A9B', '#7B98C4'][uid % 3]; return `<path d="${TORSO}" fill="${b}"/><path d="M54 63 Q60 70 66 63" fill="${c2}"/><path d="M49 63 L56 71 L59 64 Z M71 63 L64 71 L61 64 Z" fill="${shade(b, .8)}"/><path d="M60 70 V96" stroke="${shade(b, .75)}" stroke-width="1.2"/><rect x="44" y="76" width="9" height="6" rx="1.5" fill="none" stroke="${shade(b, .75)}" stroke-width="1.2"/><rect x="67" y="76" width="9" height="6" rx="1.5" fill="none" stroke="${shade(b, .75)}" stroke-width="1.2"/>`; }
+  if (o === 'turtle') return `<path d="${TORSO}" fill="${c1}"/><rect x="52.5" y="57" width="15" height="9" rx="4.5" fill="${d1}"/><path d="M53 60 H67 M53 63 H67" stroke="${shade(c1, .65)}" stroke-width=".8"/>`;
+  return `<path d="${TORSO}" fill="${c2}"/>${neck}<rect x="47" y="72" width="26" height="24" rx="4" fill="${c1}"/><path d="M47 73 L44 65 M73 73 L76 65" stroke="${c1}" stroke-width="3.5" stroke-linecap="round"/><circle cx="50" cy="74" r="1.4" fill="${shade(c1, 1.4)}"/><circle cx="70" cy="74" r="1.4" fill="${shade(c1, 1.4)}"/><rect x="55" y="78" width="10" height="7" rx="1.5" fill="${d1}"/>`;
+}
+function person(L, hand) {
+  const { style, hair, skin, hat } = L, dh = shade(hair, .8);
+  let back = '', front = '', ears = true;
+  const top = `<path d="M43 43 C42 26 52 21 60 21 C70 21 78 27 77 43 C73 34 64 31 56 32 C50 33 46 37 43 43 Z" fill="${hair}"/>`;
+  if (style === 'long') back = `<path d="M41 44 C38 20 82 20 79 44 L82 78 C74 76 71 66 70 54 L50 54 C49 66 46 76 38 78 Z" fill="${hair}"/>`;
+  if (style === 'pony') back = `<path d="M74 34 C92 38 92 64 80 72 C84 60 80 48 72 44 Z" fill="${hair}"/><circle cx="76" cy="36" r="3" fill="${hat}"/>`;
+  if (style === 'bob') back = `<path d="M40 47 C37 22 83 22 80 47 L81 62 C74 62 72 56 72 50 L48 50 C48 56 46 62 39 62 Z" fill="${hair}"/>`;
+  if (style === 'afro') { back = `<circle cx="60" cy="38" r="24" fill="${hair}"/>${[[40, 30], [48, 19], [60, 15], [72, 19], [80, 30], [38, 44], [82, 44]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8" fill="${hair}"/>`).join('')}`; ears = false; }
+  if (style === 'braids') back = [44, 76].map(x => [50, 57, 64, 71].map(y => `<ellipse cx="${x}" cy="${y}" rx="4" ry="4.5" fill="${hair}"/>`).join('') + `<circle cx="${x}" cy="76" r="2.2" fill="${hat}"/>`).join('');
+  if (style === 'hijab') { back = `<path d="M37 50 C35 23 85 23 83 50 C84 66 78 76 60 78 C42 76 36 66 37 50 Z" fill="${hat}"/>`; front = `<path d="M43 41 C44 27 76 27 77 41 C71 33 49 33 43 41 Z" fill="${shade(hat, .88)}"/>`; ears = false; }
+  if (['short', 'pony', 'long', 'bob', 'braids'].includes(style)) front = top;
+  if (style === 'side') front = `<path d="M43 44 C41 25 53 20 62 21 C72 22 79 30 77 44 C74 36 70 31 62 30 C58 36 50 38 43 44 Z" fill="${hair}"/>`;
+  if (style === 'bun') front = top + `<circle cx="60" cy="18.5" r="7.5" fill="${hair}"/><circle cx="57" cy="16.5" r="2.5" fill="${shade(hair, 1.25)}" opacity=".5"/>`;
+  if (style === 'curly') front = [[46, 32], [52, 25], [60, 22], [68, 25], [74, 32], [44, 40], [76, 40]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="${hair}"/>`).join('');
+  if (style === 'spiky') front = `<path d="M43 42 L45 28 L50 32 L53 21 L58 29 L62 19 L66 29 L71 22 L72 32 L77 30 L77 42 C72 34 64 32 56 33 C50 34 46 37 43 42 Z" fill="${hair}"/>`;
+  if (style === 'buzz') front = `<path d="M44 40 C44 27 52 24 60 24 C68 24 76 27 76 40 C70 33 50 33 44 40 Z" fill="${hair}" opacity=".9"/>`;
+  if (style === 'cap') front = `<path d="M43 38 C43 24 52 20 60 20 C69 20 77 25 77 38 Z" fill="${hat}"/><path d="M60 36 L89 38 C89 41 85 42 79 42 L60 41 Z" fill="${shade(hat, .82)}"/><circle cx="60" cy="21" r="2" fill="#fff" opacity=".7"/><path d="M52 23 C55 30 55 34 54 37" stroke="${shade(hat, .82)}" stroke-width="1" fill="none"/>`;
+  if (style === 'beanie') front = `<path d="M42 41 C42 24 51 18 60 18 C69 18 78 24 78 41 Z" fill="${hat}"/><rect x="41" y="36" width="38" height="8" rx="4" fill="${shade(hat, .85)}"/><circle cx="60" cy="16" r="5" fill="#fff"/><path d="M48 25 V36 M54 21 V36 M60 20 V36 M66 21 V36 M72 25 V36" stroke="rgba(0,0,0,.12)" stroke-width="1.5"/>`;
+  if (style === 'beret') front = top + `<ellipse cx="57" cy="25" rx="19" ry="7" fill="${hat}" transform="rotate(-10 57 25)"/><circle cx="54" cy="18" r="2" fill="${shade(hat, .8)}"/>`;
+  const gl = L.glasses === 'round' ? `<g fill="rgba(255,255,255,.18)" stroke="#3B2E26" stroke-width="1.6"><circle cx="54" cy="45" r="4.6"/><circle cx="66" cy="45" r="4.6"/><path d="M58.6 45 H61.4" fill="none"/></g>`
+    : L.glasses === 'square' ? `<g fill="rgba(255,255,255,.18)" stroke="#2E2620" stroke-width="1.8"><rect x="49" y="41.5" width="9.5" height="7" rx="2"/><rect x="61.5" y="41.5" width="9.5" height="7" rx="2"/><path d="M58.5 44.5 H61.5" fill="none"/></g>` : '';
+  const lash = L.lash ? `<path d="M51.6 43.6 L50.4 42.6 M68.4 43.6 L69.6 42.6" stroke="#2E2620" stroke-width="1.2" stroke-linecap="round"/>` : '';
+  const beard = L.beard ? `<path d="M46 47 C47 58 54 61 60 61 C66 61 73 58 74 47 C71 54 67 56 60 56 C53 56 49 54 46 47 Z" fill="${dh}" opacity=".9"/>` : '';
+  const fr = L.freckle ? `<g fill="#B5734F" opacity=".5"><circle cx="49" cy="49" r=".9"/><circle cx="51.5" cy="50.5" r=".9"/><circle cx="69" cy="49" r=".9"/><circle cx="71.5" cy="50.5" r=".9"/></g>` : '';
+  const er = L.ear && ears ? `<circle cx="44.5" cy="50.5" r="1.6" fill="#F2C14E"/><circle cx="75.5" cy="50.5" r="1.6" fill="#F2C14E"/>` : '';
+  const sleeve = L.outfit === 'suit' ? L.c1 : L.outfit === 'denim' ? '#5B7DB1' : L.outfit === 'stripe' ? '#F7F3EA' : L.outfit === 'cardigan' ? L.c1 : L.outfit === 'overall' ? L.c2 : L.c1;
+  const arm = hand ? `<g class="arm"><path d="M80 72 C88 63 92 51 94 37" stroke="${sleeve}" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="94" cy="32" r="5.5" fill="${skin}"/><path d="M90.5 29 V25 M93.5 28 V23.5 M96.5 28.5 V24.5" stroke="${skin}" stroke-width="2.4" stroke-linecap="round"/></g>` : '';
+  return `<g class="who">${back}${outfitSVG(L)}
+    <rect x="55" y="54" width="10" height="11" rx="4" fill="${skin}"/>
+    ${L.outfit === 'turtle' ? `<rect x="52.5" y="57" width="15" height="9" rx="4.5" fill="${shade(L.c1, .78)}"/>` : ''}
+    ${ears ? `<circle cx="44.5" cy="46" r="3" fill="${skin}"/><circle cx="75.5" cy="46" r="3" fill="${skin}"/>` : ''}
+    <circle cx="60" cy="44" r="16" fill="${skin}"/>
+    ${beard}${front}
+    <ellipse cx="54" cy="45.5" rx="1.9" ry="2.2" fill="#2E2620"/><ellipse cx="66" cy="45.5" rx="1.9" ry="2.2" fill="#2E2620"/>
+    <circle cx="54.6" cy="44.8" r=".6" fill="#fff"/><circle cx="66.6" cy="44.8" r=".6" fill="#fff"/>
+    ${lash}<path d="M51 40.5 Q54 39 57 40.3 M63 40.3 Q66 39 69 40.5" stroke="${dh}" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <circle cx="50" cy="51" r="2.6" fill="#F08F7A" opacity=".35"/><circle cx="70" cy="51" r="2.6" fill="#F08F7A" opacity=".35"/>
+    ${fr}<path d="M56.5 52.5 Q60 55.8 63.5 52.5" fill="none" stroke="#7A4434" stroke-width="1.6" stroke-linecap="round"/>
+    ${gl}${er}${arm}</g>`;
+}
+function seatSVG(st) {
+  const chairBack = `<rect x="38" y="34" width="44" height="44" rx="9" fill="#8C5D38"/><rect x="42" y="38" width="36" height="6" rx="3" fill="#A87449"/>`;
+  const desk = `<rect x="14" y="84" width="92" height="14" rx="5" fill="var(--woodTop)"/><rect x="14" y="84" width="92" height="4" rx="2" fill="#E8BB85"/><rect x="18" y="97" width="84" height="7" rx="2" fill="var(--wood2)"/><rect x="22" y="103" width="6" height="12" rx="2" fill="#7E5530"/><rect x="92" y="103" width="6" height="12" rx="2" fill="#7E5530"/>`;
+  const extras = st ? `<rect x="66" y="78" width="20" height="7" rx="1.5" fill="#fff" transform="rotate(-6 76 82)"/><rect x="30" y="79" width="16" height="5" rx="1" fill="#4FA3C7" transform="rotate(4 38 81)"/>` : '';
+  return `<svg viewBox="0 0 120 124" aria-hidden="true"><g transform="translate(0,2)">${chairBack}</g>${st ? `<g transform="translate(0,-2)">${person(look(st.nick + (st.sid || ''), st.seat), !!st.hand)}</g>` : ''}<g transform="translate(0,8)">${desk}${extras}</g></svg>`;
+}
+
+// ---------- classroom render ----------
+let state = null, seen = new Set(), firstPaint = true;
+function renderRoom(container, opts = {}) {
+  const S = state ? state.students : [];
+  const map = {}; S.forEach(x => map[x.seat] = x);
+  const n = state ? state.seats : 20;
+  if (!container.firstChild) {
+    container.innerHTML = `<div class="room ${opts.big ? 'big' : ''}"><div class="wall"><div class="board"><h2>樹德 AI 分享課</h2><p>跟 AI 合作的第一步</p><div class="chalk"></div></div><div class="podium"><span>講台</span></div></div><div class="floor"><div class="grid"></div></div></div>`;
+  }
+  const grid = container.querySelector('.grid');
+  if (grid.children.length !== n) grid.innerHTML = Array.from({ length: n }, (_, i) => `<div class="seat" data-seat="${i + 1}"></div>`).join('');
+  [...grid.children].forEach(el => {
+    const seat = +el.dataset.seat, st = map[seat];
+    const sig = st ? [st.nick, st.hand ? 1 : 0, st.q, st.sid || ''].join('|') : '';
+    const mine = opts.mySeat === seat;
+    if (el.dataset.sig === sig && el.classList.contains('me') === mine) return;
+    el.dataset.sig = sig;
+    el.className = 'seat' + (st ? '' : ' empty') + (st && st.hand ? ' hand' : '') + (mine ? ' me' : '') + (st && opts.onSeat ? ' click' : '');
+    const fresh = st && !seen.has(seat) && !firstPaint;
+    if (fresh) el.classList.add('new');
+    el.innerHTML = seatSVG(st) + `<div class="nm">${st ? esc(st.nick) : `<span class="num">${seat}</span>`}</div>` + (st && st.q ? `<span class="badge">★ ${st.q}</span>` : '');
+    el.onclick = st && opts.onSeat ? () => opts.onSeat(st) : null;
+  });
+  seen = new Set(S.map(x => x.seat)); firstPaint = false;
+}
+
+// ---------- student ----------
+let me = null; try { me = JSON.parse(store.g('cls-me') || 'null') } catch (e) {}
+function studentView() {
+  app.innerHTML = `<header class="top"><h1>課堂簽到<small>樹德 AI 分享課</small></h1></header><div class="stu"><div class="left"><div id="panel"></div><div class="card bd"><h3>💬 提問留言板<span class="ct" id="qc">0</span></h3><div class="scroll"><div class="board-list" id="board"></div></div></div></div><div id="room"></div></div>`;
+  drawPanel(); poll(5000);
+}
+function myRow() { return state && me ? state.students.find(x => x.seat === me.seat && x.nick === me.nick) : null; }
+function drawPanel() {
+  const panel = document.getElementById('panel');
+  const row = myRow();
+  if (!me || (state && !row)) {
+    if (me && state && !row) { me = null; store.d('cls-me'); }
+    panel.innerHTML = `<div class="card"><label class="field"><span>學號</span><input id="sid" inputmode="latin" autocomplete="off" placeholder="例如 B1234567"></label><label class="field"><span>名字（可以用暱稱，會顯示在教室裡）</span><input id="nick" maxlength="8" autocomplete="off" placeholder="例如 小明"></label><button class="btn block" id="join">簽到，入座</button><p class="msg" id="msg"></p><p class="hint">簽到後會有一個角色坐進教室。上課發問、舉手都會記錄，之後加分。</p></div>`;
+    document.getElementById('join').onclick = join;
+    return;
+  }
+  const r = row || { q: 0, hand: 0 };
+  if (panel.dataset.mode === 'in' && panel.dataset.hand === String(!!r.hand) && panel.dataset.q === String(r.q)) return;
+  const keep = document.getElementById('ask') ? document.getElementById('ask').value : '';
+  panel.dataset.mode = 'in'; panel.dataset.hand = String(!!r.hand); panel.dataset.q = String(r.q);
+  panel.innerHTML = `<div class="card mecard"><div class="av">${seatSVG({ nick: me.nick, sid: me.sid, seat: me.seat, hand: r.hand })}</div><div><h3>${esc(me.nick)}</h3><p>座位 ${me.seat} 號・${esc(me.sid)}</p><span class="pts">★ 加分 ${r.q} 次</span></div></div>
+    <button class="btn block handbtn ${r.hand ? 'up' : ''}" id="hand">${r.hand ? '✋ 手舉著，等老師點你（再按放下）' : '✋ 舉手'}</button>
+    <div class="card"><label class="field" style="margin:0"><span>想問的問題，打字送出，會出現在留言板</span><textarea id="ask" maxlength="200" placeholder="例如：做好的網站可以放到 IG 嗎？"></textarea></label><button class="btn block" id="send" style="margin-top:10px">送出問題</button><p class="msg" id="msg2"></p></div>`;
+  document.getElementById('ask').value = keep;
+  document.getElementById('hand').onclick = async () => { const r2 = await api('hand', { sid: me.sid, token: me.token, up: !r.hand }); if (!r2.ok) toast(r2.msg); await refresh(); };
+  document.getElementById('send').onclick = async () => {
+    const t = document.getElementById('ask').value.trim(); if (!t) return;
+    const r2 = await api('ask', { sid: me.sid, token: me.token, text: t });
+    if (r2.ok) { document.getElementById('ask').value = ''; toast('問題送出了，老師會看到'); refresh(); } else document.getElementById('msg2').textContent = r2.msg;
+  };
+}
+async function join() {
+  const sid = document.getElementById('sid').value.trim(), nick = document.getElementById('nick').value.trim();
+  const b = document.getElementById('join'); b.disabled = true; b.textContent = '入座中…';
+  try {
+    const r = await api('join', { sid, nick, token: me && me.token });
+    if (!r.ok) { document.getElementById('msg').textContent = r.msg; return; }
+    me = { sid: r.sid, token: r.token, nick, seat: r.seat }; store.s('cls-me', JSON.stringify(me));
+    await refresh(); toast('歡迎入座！你坐在 ' + r.seat + ' 號');
+  } catch (e) { document.getElementById('msg').textContent = '連線失敗，請再按一次'; }
+  finally { if (document.getElementById('join')) { b.disabled = false; b.textContent = '簽到，入座'; } }
+}
+
+// ---------- teacher ----------
+let pin = sessionStorage.getItem('cls-pin') || '';
+function teacherGate() {
+  app.innerHTML = `<div class="gate card"><h3 style="margin-top:0">老師畫面</h3><label class="field"><span>老師密碼</span><input id="pin" type="password" inputmode="numeric"></label><button class="btn block" id="go">進入</button><p class="msg" id="msg"></p></div>`;
+  document.getElementById('go').onclick = async () => {
+    const v = document.getElementById('pin').value.trim();
+    const r = await api('checkpin', { pin: v });
+    if (r.ok) { pin = v; sessionStorage.setItem('cls-pin', v); teacherView(); } else document.getElementById('msg').textContent = '密碼不對';
+  };
+}
+function teacherView() {
+  const join = location.href.replace(/[?#].*$/, '');
+  app.innerHTML = `<header class="top"><h1>課堂簽到｜老師畫面<small>點教室裡的同學，可以加分、放下手</small></h1><div class="tools"><button class="btn alt sm" id="csv">匯出名單</button><button class="btn alt sm" id="reset">清空重來</button></div></header>
+  <div class="tea"><div id="room"></div><div class="side">
+    <div class="card qr"><div id="qr"></div><div><b>掃描簽到</b><p>${esc(join)}</p></div></div>
+    <div class="card"><h3>✋ 舉手<span class="ct" id="hc">0</span></h3><div class="list" id="hands"></div></div>
+    <div class="card bd"><h3>💬 提問留言板<span class="ct" id="qc">0</span></h3><div class="scroll"><div class="board-list" id="board"></div></div></div>
+    <div class="card"><h3>★ 加分榜</h3><ul class="rank" id="rank"></ul><p class="hint" id="cnt"></p></div>
+  </div></div>`;
+  try { const q = qrcode(0, 'M'); q.addData(join); q.make(); document.getElementById('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0 }); } catch (e) {}
+  document.getElementById('csv').onclick = exportCSV;
+  const rb = document.getElementById('reset');
+  rb.onclick = async () => { if (rb.dataset.arm) { await api('reset', { pin }); delete rb.dataset.arm; rb.textContent = '清空重來'; refresh(); toast('已清空'); } else { rb.dataset.arm = 1; rb.textContent = '確定清空？再按一次'; setTimeout(() => { delete rb.dataset.arm; rb.textContent = '清空重來'; }, 3000); } };
+  poll(2500);
+}
+function drawSide() {
+  const S = state.students;
+  const hands = S.filter(x => x.hand).sort((a, b) => a.hand - b.hand);
+  document.getElementById('hc').textContent = hands.length;
+  document.getElementById('hands').innerHTML = hands.length ? hands.map(x => `<div class="item"><div class="h">${esc(x.nick)}<small>${x.seat} 號・${ago(x.hand)}</small></div><div class="acts"><button class="btn sm" data-a="award-lower" data-s="${esc(x.sid)}">回答了 +1</button><button class="btn alt sm" data-a="lower" data-s="${esc(x.sid)}">放下</button></div></div>`).join('') : '<p class="empty">目前沒有人舉手</p>';
+  drawBoard(true);
+  const rank = S.filter(x => x.q).sort((a, b) => b.q - a.q);
+  document.getElementById('rank').innerHTML = rank.length ? rank.map(x => `<li><span>${esc(x.nick)}</span><b>★ ${x.q}</b></li>`).join('') : '<li class="empty">還沒有人加分</li>';
+  document.getElementById('cnt').textContent = `已簽到 ${S.length} 人`;
+  document.querySelectorAll('.side [data-a]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    const a = b.dataset.a;
+    if (a === 'award-lower') { await api('award', { pin, sid: b.dataset.s, d: 1 }); await api('lower', { pin, sid: b.dataset.s }); }
+    if (a === 'lower') await api('lower', { pin, sid: b.dataset.s });
+    refresh();
+  });
+}
+function seatPop(st) {
+  const pop = document.getElementById('pop'), c = document.getElementById('popc');
+  c.innerHTML = `<h3>${esc(st.nick)}</h3><p class="sub">${st.seat} 號・${esc(st.sid)}・★ ${st.q}</p><div class="row"><button class="btn" data-x="1">+1 加分</button><button class="btn alt" data-x="-1">−1</button><button class="btn alt" data-x="lower">放下手</button><button class="btn warn" data-x="kick">移出座位</button></div><button class="btn alt block" data-x="close" style="margin-top:8px">關閉</button>`;
+  pop.classList.add('on');
+  c.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => {
+    const x = b.dataset.x;
+    if (x === '1' || x === '-1') await api('award', { pin, sid: st.sid, d: +x });
+    if (x === 'lower') await api('lower', { pin, sid: st.sid });
+    if (x === 'kick') { if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = '確定移出？'; return; } await api('kick', { pin, sid: st.sid }); }
+    pop.classList.remove('on'); refresh();
+  });
+}
+document.getElementById('pop').onclick = e => { if (e.target.id === 'pop') e.currentTarget.classList.remove('on'); };
+function ago(t) { const s = Math.max(0, Math.round(((state && state.now) || Date.now()) - t) / 1000 | 0); return s < 60 ? s + ' 秒前' : Math.floor(s / 60) + ' 分鐘前'; }
+function exportCSV() {
+  const rows = [['學號', '名字', '座位', '加分次數']].concat(state.students.sort((a, b) => a.seat - b.seat).map(x => [x.sid, x.nick, x.seat, x.q]));
+  const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '課堂加分名單.csv'; a.click();
+}
+
+
+// ---------- message board ----------
+function drawBoard(teacher) {
+  const box = document.getElementById('board'); if (!box || !state) return;
+  const qs = state.questions.slice().sort((a, b) => (a.st === 'open') === (b.st === 'open') ? b.t - a.t : (a.st === 'open' ? -1 : 1));
+  document.getElementById('qc').textContent = qs.filter(q => q.st === 'open').length;
+  if (!qs.length) { box.innerHTML = '<p class="empty">還沒有人提問</p>'; return; }
+  const ex = box.querySelector('.empty'); if (ex) ex.remove();
+  const want = qs.map(q => 'q' + q.id);
+  [...box.children].forEach(el => { if (!want.includes(el.id)) el.remove(); });
+  qs.forEach((q, i) => {
+    let el = document.getElementById('q' + q.id);
+    const sig = [q.st, q.reply, q.nick, q.text].join('|');
+    if (!el) { el = document.createElement('div'); el.id = 'q' + q.id; }
+    const busy = el.querySelector('textarea') && (el.querySelector('textarea') === document.activeElement || el.querySelector('textarea').value.trim());
+    if (el.dataset.sig !== sig && !busy) {
+      el.dataset.sig = sig;
+      const mine = !teacher && me && q.seat === me.seat && q.nick === me.nick;
+      el.className = 'post' + (mine ? ' mine' : '');
+      el.innerHTML = `<div class="h">${esc(q.nick || '同學')}<small>${q.seat ? q.seat + ' 號・' : ''}${ago(q.t)}</small><span class="chip ${q.st}">${q.st === 'open' ? '待回答' : '已解決'}</span></div>
+        <div class="tx">${esc(q.text)}</div>
+        ${q.reply ? `<div class="reply"><b>老師回覆</b>${esc(q.reply)}</div>` : ''}
+        ${teacher ? (q.st === 'open'
+          ? `<textarea placeholder="回覆或解決方案（選填）"></textarea><div class="acts"><button class="btn sm" data-r="1">已解決 +1</button><button class="btn alt sm" data-r="0">已解決</button><button class="btn alt sm" data-r="skip">刪除</button></div>`
+          : `<div class="acts"><button class="btn alt sm" data-r="edit">${q.reply ? '修改回覆' : '補充回覆'}</button></div>`) : ''}`;
+      if (teacher) el.querySelectorAll('[data-r]').forEach(b => b.onclick = async () => {
+        const r = b.dataset.r, ta = el.querySelector('textarea');
+        if (r === 'edit') {
+          el.querySelector('.acts').outerHTML = `<textarea placeholder="回覆或解決方案"></textarea><div class="acts"><button class="btn sm" data-r="save">儲存回覆</button></div>`;
+          const t2 = el.querySelector('textarea'); t2.value = q.reply || ''; t2.focus();
+          el.querySelector('[data-r="save"]').onclick = async () => { await api('resolve', { pin, id: q.id, reply: t2.value }); t2.value = ''; el.dataset.sig = ''; refresh(); };
+          return;
+        }
+        if (r === 'skip' && !b.dataset.arm) { b.dataset.arm = 1; b.textContent = '確定刪除？'; return; }
+        b.disabled = true;
+        await api('resolve', r === 'skip' ? { pin, id: q.id, skip: true } : { pin, id: q.id, award: r === '1', reply: ta ? ta.value : '' });
+        if (ta) ta.value = ''; el.dataset.sig = ''; refresh();
+      });
+    } else {
+      const sm = el.querySelector('.h small'); if (sm) sm.textContent = (q.seat ? q.seat + ' 號・' : '') + ago(q.t);
+    }
+    if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
+  });
+}
+
+// ---------- loop ----------
+function draw() {
+  const room = document.getElementById('room'); if (!room || !state) return;
+  if (isTeacher) { renderRoom(room, { big: true, onSeat: seatPop }); drawSide(); }
+  else { renderRoom(room, { mySeat: me ? me.seat : 0 }); drawPanel(); drawBoard(false); }
+}
+async function refresh() {
+  try { const r = await api('state', isTeacher ? { pin } : {}); if (r && r.ok) { state = r; draw(); } } catch (e) {}
+}
+let timer;
+function poll(ms) { clearInterval(timer); refresh(); timer = setInterval(() => { if (!document.hidden) refresh(); }, ms); }
+window.addEventListener('storage', e => { if (!API_URL && e.key === 'cls-demo') refresh(); });
+
+if (!API_URL) document.getElementById('demo').hidden = false;
+if (isTeacher) { pin ? api('checkpin', { pin }).then(r => r.ok ? teacherView() : teacherGate()) : teacherGate(); }
+else studentView();
+</script>
+</body>
+</html>
