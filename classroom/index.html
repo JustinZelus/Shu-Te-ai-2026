@@ -167,6 +167,18 @@ textarea:focus{border-color:var(--accent2)}
 .qa .qn{width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;display:grid;place-items:center}
 .qa .tx{font-size:16px;margin:6px 0 0 32px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
 .qa .reply{margin-left:32px}
+.stage{display:flex;justify-content:center;align-items:flex-end;gap:clamp(2px,1.2vw,14px);margin-top:6px;position:relative;z-index:1}
+.stage .podium{margin:0;flex:none;width:clamp(96px,18vw,150px)}
+.staff{width:clamp(64px,11vw,118px);position:relative;flex:none;margin-bottom:-2px}
+.staff svg{display:block;width:100%;height:auto;overflow:visible}
+.staff .tag{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);background:#fff;color:#5E3B1E;font-size:clamp(10px,1.3vw,13px);font-weight:900;padding:1px 9px;border-radius:99px;box-shadow:0 2px 0 rgba(94,59,30,.25);white-space:nowrap;letter-spacing:.1em}
+.staff .bob{animation:bob 3.2s ease-in-out infinite;transform-origin:60px 170px}
+.staff.a .bob{animation-delay:-1.6s}
+.staff .eyes{animation:blink 4.6s infinite;transform-box:fill-box;transform-origin:center}
+.staff.a .eyes{animation-delay:-2.1s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@media (prefers-reduced-motion:reduce){.staff .bob,.staff .eyes{animation:none}}
 </style>
 </head>
 <body>
@@ -377,6 +389,59 @@ function seatSVG(st) {
   return `<svg viewBox="0 0 120 124" aria-hidden="true"><g transform="translate(0,2)">${chairBack}</g>${st ? `<g transform="translate(0,-2)">${person(look(st.nick, st.seat), !!st.hand)}</g>` : ''}<g transform="translate(0,8)">${desk}${extras}</g></svg>`;
 }
 
+
+// ---------- 講台上的老師和助教 ----------
+function staffSVG(kind) {
+  const T = kind === 'teacher';
+  const skin = T ? '#E8BA92' : '#F7DEC9', hair = T ? '#1D1917' : '#191514', suit = T ? '#33373F' : '#262B3A';
+  const dsuit = shade(suit, .72), dskin = shade(skin, .9), hl = shade(hair, 2.6);
+  // 長髮在身體後面
+  const backHair = T ? '' : `<path d="M34 52 C29 20 91 20 86 52 L89 112 C80 114 76 104 75 88 L45 88 C44 104 40 114 31 112 Z" fill="${hair}"/>`;
+  const legs = `<rect x="45" y="132" width="13" height="34" rx="4" fill="${dsuit}"/><rect x="62" y="132" width="13" height="34" rx="4" fill="${dsuit}"/>
+    <ellipse cx="50" cy="168" rx="9" ry="4.5" fill="#17181C"/><ellipse cx="70" cy="168" rx="9" ry="4.5" fill="#17181C"/>`;
+  // 西裝外套敞開，內搭白色 T 恤
+  const body = `<path d="M32 136 C30 98 41 82 60 82 C79 82 90 98 88 136 Q74 141 60 139 Q46 141 32 136 Z" fill="${suit}"/>
+    <path d="M50 83 Q60 89 70 83 L67 139 L53 139 Z" fill="#FBFAF7"/>
+    <path d="M51.5 84 Q60 91 68.5 84" fill="none" stroke="#DAD6CE" stroke-width="1.4"/>
+    <path d="M50 83 L55.5 112 L46 98 L44.5 87 Z" fill="${dsuit}"/><path d="M70 83 L64.5 112 L74 98 L75.5 87 Z" fill="${dsuit}"/>
+    <path d="M53 138 L55.5 112 M67 138 L64.5 112" stroke="${dsuit}" stroke-width="1.2"/>
+    <circle cx="51" cy="124" r="1.6" fill="${shade(suit, 1.6)}"/>
+    <path d="M77 100 L83 100" stroke="#FBFAF7" stroke-width="2.2" stroke-linecap="round"/>`;
+  const armL = `<path d="M35 96 C30 108 28 120 28 130" stroke="${suit}" stroke-width="12" stroke-linecap="round" fill="none"/><circle cx="28" cy="134" r="5.5" fill="${skin}"/>`;
+  const armR = T
+    ? `<path d="M85 96 C90 108 92 120 91 129" stroke="${suit}" stroke-width="12" stroke-linecap="round" fill="none"/><rect x="88" y="124" width="7" height="15" rx="3" fill="#2A2C31"/><circle cx="91.5" cy="128" r="1.4" fill="#E0563F"/><circle cx="91" cy="134" r="5.5" fill="${skin}"/>`
+    : `<path d="M85 96 C92 106 92 116 86 122" stroke="${suit}" stroke-width="12" stroke-linecap="round" fill="none"/><g transform="rotate(-8 80 120)"><rect x="70" y="106" width="22" height="29" rx="3" fill="#3A3F4B"/><rect x="72.5" y="109" width="17" height="23" rx="1.5" fill="#BFE4EC"/><path d="M75 114 H87 M75 118 H85 M75 122 H87" stroke="#6FA9B8" stroke-width="1.3" stroke-linecap="round"/></g><circle cx="84" cy="124" r="5.5" fill="${skin}"/>`;
+  const neck = `<rect x="53" y="70" width="14" height="15" rx="5" fill="${dskin}"/>`;
+  const ears = T ? `<circle cx="34.5" cy="54" r="4.2" fill="${skin}"/><circle cx="85.5" cy="54" r="4.2" fill="${skin}"/>` : '';
+  const face = T ? `<ellipse cx="60" cy="50" rx="25.5" ry="27" fill="${skin}"/><path d="M38 60 C42 74 52 77 60 77 C68 77 78 74 82 60" fill="${skin}"/>`
+    : `<ellipse cx="60" cy="52" rx="26" ry="25" fill="${skin}"/><ellipse cx="60" cy="60" rx="23" ry="17" fill="${skin}"/>`;
+  // 老師：旁分往後梳，兩側推短；助教：中分黑長直
+  const frontHair = T
+    ? `<path d="M35.6 43 C34.8 49 35.2 54 36.4 58 L38.4 57 L38.4 43 Z M84.4 43 C85.2 49 84.8 54 83.6 58 L81.6 57 L81.6 43 Z" fill="${hair}" opacity=".25"/>
+       <path d="M35 50 C31 33 35 18 46 11 C55 5 71 4 81 10 C90 16 91 33 87 48 C85.5 40 83 34 79 30.5 C72 25.5 62 25.5 54.5 27.5 C49.5 29 46.5 32 44.5 36 C42 41 38.5 45 35 50 Z" fill="${hair}"/>
+       <path d="M44.5 36 C41 26 46 15 57 12 C51 18 49.5 25 51.5 29 Z" fill="${shade(hair, 1.5)}"/>
+       <path d="M44.5 35 C43 26 46.5 18 53 14" stroke="#7C828C" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".7"/>
+       <g stroke="#9AA1AC" fill="none" stroke-linecap="round" opacity=".5"><path d="M51 23 C60 15.5 73 15 83 22" stroke-width="1.4"/><path d="M53.5 28 C62 21.5 74 21 84.5 29" stroke-width="1.1"/><path d="M49 17.5 C57 10.5 69 9.5 78 13" stroke-width="1.1"/></g>
+       <path d="M58 11.5 C66 9.5 74 11 79 15" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".35"/>`
+    : `<path d="M60 22 C44 20 33 30 34 52 C34 40 44 27 60 25 C76 27 86 40 86 52 C87 30 76 20 60 22 Z" fill="${hair}"/>
+       <path d="M35 46 C31 72 35 92 32 112 C39 112 43 103 44 90 C42 80 39 72 37.5 62 C37 56 37 51 37.5 47 Z" fill="${hair}"/>
+       <path d="M85 46 C89 72 85 92 88 112 C81 112 77 103 76 90 C78 80 81 72 82.5 62 C83 56 83 51 82.5 47 Z" fill="${hair}"/>
+       <path d="M35.5 50 C34 32 45 23 60 23 C75 23 86 32 84.5 50 L82 46 L78 44.2 L74 46.6 L69.5 44 L65 46.4 L60 43.8 L55 46.4 L50.5 44 L46 46.6 L42 44.2 L38 46 Z" fill="${hair}"/>
+       <path d="M47 29 C53 25.5 67 25.5 73 29" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".22"/>`;
+  const brows = T ? `<path d="M43.5 44 L55.5 42.6 M64.5 42.6 L76.5 44" stroke="${hair}" stroke-width="2.4" stroke-linecap="round"/>`
+    : `<path d="M46.5 48.2 Q50 47 53.5 47.8 M66.5 47.8 Q70 47 73.5 48.2" stroke="#3A2C25" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".8"/>`;
+  const eyes = `<g class="eyes"><ellipse cx="50" cy="52" rx="2.6" ry="${T ? 2.9 : 2.7}" fill="#221A16"/><ellipse cx="70" cy="52" rx="2.6" ry="${T ? 2.9 : 2.7}" fill="#221A16"/><circle cx="50.9" cy="51" r=".9" fill="#fff"/><circle cx="70.9" cy="51" r=".9" fill="#fff"/></g>`
+    + (T ? '' : `<path d="M46.6 50.2 L45 49 M73.4 50.2 L75 49" stroke="#221A16" stroke-width="1.3" stroke-linecap="round"/>`);
+  const glasses = T ? `<g><rect x="40.5" y="45.5" width="19" height="12.5" rx="3.5" fill="rgba(255,255,255,.16)" stroke="rgba(150,160,172,.7)" stroke-width=".9"/><rect x="60.5" y="45.5" width="19" height="12.5" rx="3.5" fill="rgba(255,255,255,.16)" stroke="rgba(150,160,172,.7)" stroke-width=".9"/>
+       <path d="M41 46.5 H59 M61 46.5 H79" stroke="#A9B1BB" stroke-width="2.2" stroke-linecap="round"/><path d="M59 47.5 Q60 46 61 47.5" stroke="#A9B1BB" stroke-width="1.4" fill="none"/>
+       <path d="M40.5 47 L35 46 M79.5 47 L85 46" stroke="#A9B1BB" stroke-width="1.4" stroke-linecap="round"/><path d="M44 49 L48 46.5" stroke="#fff" stroke-width="1" opacity=".7" stroke-linecap="round"/></g>` : '';
+  const nose = `<path d="M59 57.5 Q60.5 60 62 58.2" stroke="${shade(skin, .78)}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
+  const stubble = T ? `<path d="M53 64.2 Q60 61.8 67 64.2 Q60 65.6 53 64.2 Z" fill="#4A3B33" opacity=".28"/><path d="M53 71.5 Q60 75.5 67 71.5" stroke="#4A3B33" stroke-width="2.6" fill="none" opacity=".12" stroke-linecap="round"/>` : '';
+  const mouth = T ? `<path d="M54.5 66.6 Q60 70.6 65.5 66.6" fill="none" stroke="#7A4434" stroke-width="1.8" stroke-linecap="round"/>`
+    : `<path d="M55 65.4 Q60 70 65 65.4 Q60 67.2 55 65.4 Z" fill="#C9675A"/>`;
+  const blush = `<ellipse cx="44.5" cy="61" rx="4" ry="2.4" fill="#F08F7A" opacity="${T ? .22 : .38}"/><ellipse cx="75.5" cy="61" rx="4" ry="2.4" fill="#F08F7A" opacity="${T ? .22 : .38}"/>`;
+  return `<svg viewBox="0 0 120 176" aria-hidden="true"><g class="bob">${backHair}${legs}${body}${armL}${armR}${neck}${ears}${face}${frontHair}${brows}${eyes}${glasses}${nose}${stubble}${blush}${mouth}</g></svg>`;
+}
 // ---------- classroom render ----------
 let state = null, seen = new Set(), firstPaint = true;
 function renderRoom(container, opts = {}) {
@@ -385,7 +450,7 @@ function renderRoom(container, opts = {}) {
   const ask = {}; (state ? state.questions : []).filter(q => q.st === 'open' && q.seat).sort((a, b) => a.t - b.t).forEach(q => ask[q.seat] = q.text);
   const n = state ? state.seats : 20;
   if (!container.firstChild) {
-    container.innerHTML = `<div class="room ${opts.big ? 'big' : ''}"><div class="wall"><div class="board"><h2>樹德 AI 分享課</h2><p>跟 AI 合作的第一步</p><div class="chalk"></div></div><div class="podium"><span>講台</span></div></div><div class="floor"><div class="grid"></div></div></div>`;
+    container.innerHTML = `<div class="room ${opts.big ? 'big' : ''}"><div class="wall"><div class="board"><h2>樹德 AI 分享課</h2><p>跟 AI 合作的第一步</p><div class="chalk"></div></div><div class="stage"><div class="staff t">${staffSVG('teacher')}<span class="tag">老師</span></div><div class="podium"><span>講台</span></div><div class="staff a">${staffSVG('ta')}<span class="tag">助教</span></div></div></div><div class="floor"><div class="grid"></div></div></div>`;
   }
   const grid = container.querySelector('.grid');
   if (grid.children.length !== n) grid.innerHTML = Array.from({ length: n }, (_, i) => `<div class="seat" data-seat="${i + 1}"></div>`).join('');
@@ -457,7 +522,7 @@ function drawPanel() {
     sb.disabled = true; sb.textContent = '送出中…';
     let r2; try { r2 = await api('ask', { sid: me.sid, token: me.token, text: t, cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) }); } catch (e) { r2 = { ok: false, msg: '連線失敗，請再按一次' }; }
     sb.disabled = false; sb.textContent = '送出問題';
-    if (r2.ok) { document.getElementById('ask').value = ''; toast('問題送出了，老師會看到'); delete panel.dataset.sig; refresh(); } else document.getElementById('msg2').textContent = r2.msg;
+    if (r2.ok) { const ab = document.getElementById('ask'); if (ab) ab.value = ''; toast('問題送出了，老師會看到'); delete panel.dataset.sig; refresh(); } else { const m2 = document.getElementById('msg2'); if (m2) m2.textContent = r2.msg; else toast(r2.msg); }
   };
 }
 async function join() {
