@@ -197,6 +197,7 @@ textarea:focus{border-color:var(--accent2)}
 .qrbig #qrbigc svg{display:block;width:min(78vh,82vw);height:min(78vh,82vw)}
 .qrbig .u{margin:14px 0 2px;font-size:clamp(13px,1.8vw,20px);font-weight:700;color:var(--ink);word-break:break-all}
 .qrbig .x{margin:0;font-size:13px;color:var(--muted)}
+.board .loc{margin-top:2px;font-size:clamp(11px,1.4vw,14px);opacity:.75}
 </style>
 </head>
 <body>
@@ -487,7 +488,7 @@ function renderRoom(container, opts = {}) {
   const ask = {}; (state ? state.questions : []).filter(q => q.st === 'open' && q.seat).sort((a, b) => a.t - b.t).forEach(q => ask[q.seat] = q.text);
   const n = state ? state.seats : 20;
   if (!container.firstChild) {
-    container.innerHTML = `<div class="room ${opts.big ? 'big' : ''}"><div class="wall"><div class="board"><h2>樹德 AI 分享課</h2><p>跟 AI 合作的第一步</p><div class="chalk"></div></div><div class="stage"><div class="staff t">${staffSVG('teacher')}<span class="tag">老師</span></div><div class="podium"><span>講台</span></div><div class="staff a">${staffSVG('ta')}<span class="tag">助教</span></div></div></div><div class="floor"><div class="grid"></div></div></div>`;
+    container.innerHTML = `<div class="room ${opts.big ? 'big' : ''}"><div class="wall"><div class="board"><h2>樹德 AI 分享課</h2><p>跟 AI 合作的第一步</p><p class="loc">📍 管理大樓 T506 教室</p><div class="chalk"></div></div><div class="stage"><div class="staff t">${staffSVG('teacher')}<span class="tag">老師</span></div><div class="podium"><span>講台</span></div><div class="staff a">${staffSVG('ta')}<span class="tag">助教</span></div></div></div><div class="floor"><div class="grid"></div></div></div>`;
   }
   const grid = container.querySelector('.grid');
   if (grid.children.length !== n) grid.innerHTML = Array.from({ length: n }, (_, i) => `<div class="seat" data-seat="${i + 1}"></div>`).join('');
@@ -510,7 +511,7 @@ function renderRoom(container, opts = {}) {
 // ---------- student ----------
 let me = null; try { me = JSON.parse(store.g('cls-me') || 'null') } catch (e) {}
 function studentView() {
-  app.innerHTML = `<header class="top"><h1>課堂簽到<small>樹德 AI 分享課</small></h1><div class="tools">${refreshBtn()}</div></header><div class="stu"><div class="left"><div id="panel"></div><div class="card bd"><h3>💬 提問留言板<span class="ct" id="qc">0</span></h3><div class="scroll"><div class="board-list" id="board"></div></div></div></div><div id="room"></div></div>`;
+  app.innerHTML = `<header class="top"><h1>課堂簽到<small>樹德 AI 分享課・管理大樓 T506 教室</small></h1><div class="tools">${refreshBtn()}</div></header><div class="stu"><div class="left"><div id="panel"></div><div class="card bd"><h3>💬 提問留言板<span class="ct" id="qc">0</span></h3><div class="scroll"><div class="board-list" id="board"></div></div></div></div><div id="room"></div></div>`;
   drawPanel(); bindRefresh(); poll(API_URL ? 6000 : 1500);
 }
 function myRow() { return state && me ? state.students.find(x => x.seat === me.seat && x.nick === me.nick) : null; }
