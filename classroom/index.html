@@ -325,7 +325,7 @@ function seatSVG(st) {
   const chairBack = `<rect x="38" y="34" width="44" height="44" rx="9" fill="#8C5D38"/><rect x="42" y="38" width="36" height="6" rx="3" fill="#A87449"/>`;
   const desk = `<rect x="14" y="84" width="92" height="14" rx="5" fill="var(--woodTop)"/><rect x="14" y="84" width="92" height="4" rx="2" fill="#E8BB85"/><rect x="18" y="97" width="84" height="7" rx="2" fill="var(--wood2)"/><rect x="22" y="103" width="6" height="12" rx="2" fill="#7E5530"/><rect x="92" y="103" width="6" height="12" rx="2" fill="#7E5530"/>`;
   const extras = st ? `<rect x="66" y="78" width="20" height="7" rx="1.5" fill="#fff" transform="rotate(-6 76 82)"/><rect x="30" y="79" width="16" height="5" rx="1" fill="#4FA3C7" transform="rotate(4 38 81)"/>` : '';
-  return `<svg viewBox="0 0 120 124" aria-hidden="true"><g transform="translate(0,2)">${chairBack}</g>${st ? `<g transform="translate(0,-2)">${person(look(st.nick + (st.sid || ''), st.seat), !!st.hand)}</g>` : ''}<g transform="translate(0,8)">${desk}${extras}</g></svg>`;
+  return `<svg viewBox="0 0 120 124" aria-hidden="true"><g transform="translate(0,2)">${chairBack}</g>${st ? `<g transform="translate(0,-2)">${person(look(st.nick, st.seat), !!st.hand)}</g>` : ''}<g transform="translate(0,8)">${desk}${extras}</g></svg>`;
 }
 
 // ---------- classroom render ----------
@@ -377,7 +377,7 @@ function drawPanel() {
   const keep = document.getElementById('ask') ? document.getElementById('ask').value : '';
   panel.dataset.mode = 'in'; panel.dataset.hand = String(!!r.hand); panel.dataset.q = String(r.q);
   panel.innerHTML = `<div class="card mecard"><div class="av">${seatSVG({ nick: me.nick, sid: me.sid, seat: me.seat, hand: r.hand })}</div><div><h3>${esc(me.nick)}</h3><p>座位 ${me.seat} 號・${esc(me.sid)}</p><span class="pts">★ 加分 ${r.q} 次</span></div></div>
-    <button class="btn block handbtn ${r.hand ? 'up' : ''}" id="hand">${r.hand ? '✋ 手舉著，等老師點你（再按放下）' : '✋ 舉手'}</button>
+    <button class="btn block handbtn ${r.hand ? 'up' : ''}" id="hand">${r.hand ? '✋ 手舉著中・再按一下放下' : '✋ 舉手'}</button>
     <div class="card"><label class="field" style="margin:0"><span>想問的問題，打字送出，會出現在留言板</span><textarea id="ask" maxlength="200" placeholder="例如：做好的網站可以放到 IG 嗎？"></textarea></label><button class="btn block" id="send" style="margin-top:10px">送出問題</button><p class="msg" id="msg2"></p></div>`;
   document.getElementById('ask').value = keep;
   document.getElementById('hand').onclick = async () => { const r2 = await api('hand', { sid: me.sid, token: me.token, up: !r.hand }); if (!r2.ok) toast(r2.msg); await refresh(); };
