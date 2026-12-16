@@ -38,7 +38,7 @@ input,textarea{font:inherit}
 .seat .nm{font-size:clamp(11px,1.5vw,15px);font-weight:700;margin-top:-2px;min-height:1.4em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
 .seat .num{color:rgba(94,59,30,.45);font-weight:700}
 .seat .badge{position:absolute;top:2px;right:4px;background:var(--gold);color:#4A3311;font-size:clamp(10px,1.3vw,13px);font-weight:900;border-radius:99px;padding:1px 7px;box-shadow:0 2px 0 #C98F1F}
-.seat.me .nm{color:var(--accent)}
+.seat.me .nm{display:inline-block;max-width:100%;color:var(--ink);background:#F7D98B;border-radius:99px;padding:0 8px}
 .seat.me:after{content:"你";position:absolute;top:2px;left:4px;background:var(--accent);color:#fff;font-size:11px;font-weight:900;border-radius:99px;padding:1px 7px}
 .seat.click{cursor:pointer}
 .seat.click:hover{transform:translateY(-3px)}
@@ -46,7 +46,7 @@ input,textarea{font:inherit}
 @keyframes pop{0%{transform:translateY(30px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
 .arm{transform-origin:84px 70px;animation:wave 1s ease-in-out infinite}
 @keyframes wave{0%,100%{transform:rotate(0)}50%{transform:rotate(9deg)}}
-.seat.hand .nm{color:var(--accent)}
+.seat.hand .nm{display:inline-block;max-width:100%;color:#fff;background:var(--accent2);border-radius:99px;padding:0 8px}
 
 /* ---------- layout ---------- */
 .wrap{max-width:1180px;margin:0 auto;padding:16px}
@@ -188,12 +188,22 @@ textarea:focus{border-color:var(--accent2)}
 .gender input:checked+b{border-color:var(--accent2);background:var(--accent2);color:#fff}
 .gender input:focus-visible+b{outline:3px solid rgba(46,139,130,.35)}
 .mecard .out{margin-left:auto;align-self:flex-start;flex:none}
+.btn:disabled,.chipbtn:disabled{filter:grayscale(1);opacity:.5;cursor:not-allowed;pointer-events:none;box-shadow:none;transform:none}
+.card.qr{cursor:zoom-in;position:relative}
+.card.qr:after{content:"🔍 點一下放大";position:absolute;right:10px;bottom:8px;font-size:11px;color:var(--muted)}
+.qrbig{position:fixed;inset:0;z-index:60;background:rgba(30,24,20,.82);display:none;align-items:center;justify-content:center;cursor:zoom-out;padding:16px}
+.qrbig.on{display:flex}
+.qrbig .qrbox{background:#fff;border-radius:24px;padding:clamp(16px,3vw,36px);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.qrbig #qrbigc svg{display:block;width:min(78vh,82vw);height:min(78vh,82vw)}
+.qrbig .u{margin:14px 0 2px;font-size:clamp(13px,1.8vw,20px);font-weight:700;color:var(--ink);word-break:break-all}
+.qrbig .x{margin:0;font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body>
 <div id="demo" class="demo" hidden>試用模式：資料只存在這台電腦的瀏覽器，開兩個分頁就能模擬老師和學生。老師密碼 <b>1217</b>、瑩瑩老師 <b>1219</b>、助教 <b>1218</b>。</div>
 <div class="wrap" id="app"></div>
 <div class="pop" id="pop"><div class="card" id="popc"></div></div>
+<div class="qrbig" id="qrbig" role="dialog" aria-label="放大的簽到 QR code"><div class="qrbox"><div id="qrbigc"></div><p class="u" id="qrbigu"></p><p class="x">掃描簽到・點任意處關閉</p></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -210,6 +220,8 @@ function core(db, p, now, STAFF) {
   db.students = db.students || {};
   db.questions = db.questions || [];
   db.seq = db.seq || 0;
+  // 登出或被移出座位的同學：座位讓出來，互動次數照學號留著，重新簽到會接回去
+  db.left = db.left || {};
   var S = db.students, a = p.action;
   var who = STAFF && p.pin && Object.prototype.hasOwnProperty.call(STAFF, String(p.pin)) ? STAFF[String(p.pin)] : null;
   var role = who ? who.role : '', name = who ? who.name : '';
@@ -226,6 +238,8 @@ function core(db, p, now, STAFF) {
       if (teacher) { o.sid = k; o.t = x.t; }
       st.push(o);
     }
+    var gone = [];
+    if (teacher) for (var k3 in db.left) gone.push({ sid: k3, nick: db.left[k3].nick, g: db.left[k3].g || '', q: db.left[k3].q || 0, seat: 0 });
     (teacher ? db.questions : db.questions.slice(-60)).forEach(function (q) {
       if (q.st === 'skip') return;
       var s = S[q.sid];
@@ -235,7 +249,7 @@ function core(db, p, now, STAFF) {
     });
     var top = 0; for (var k2 in S) top = Math.max(top, S[k2].seat);
     var seats = Math.max(SEATS, Math.ceil(top / ROW) * ROW);
-    return { ok: true, teacher: teacher, role: role, name: name, seats: seats, students: st, questions: qs, now: now };
+    return { ok: true, teacher: teacher, role: role, name: name, seats: seats, students: st, gone: gone, questions: qs, now: now };
   }
   if (a === 'state') return view();
   if (a === 'join') {
@@ -248,7 +262,8 @@ function core(db, p, now, STAFF) {
     if (!seat) { for (var i = 1; i <= MAXSEAT; i++) if (!bySeat(i)) { seat = i; break; } }
     if (!seat) return { ok: false, msg: '座位滿了，請舉手找老師' };
     var token = S[sid] ? S[sid].token : (/^[a-z0-9]{16,48}$/.test(String(p.token || '')) ? String(p.token) : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
-    S[sid] = { nick: nick, g: g, seat: seat, token: token, t: S[sid] ? S[sid].t : now, hand: S[sid] ? S[sid].hand : 0, q: S[sid] ? S[sid].q : 0 };
+    var back = !S[sid] && db.left[sid] ? db.left[sid] : null; if (back) delete db.left[sid];
+    S[sid] = { nick: nick, g: g, seat: seat, token: token, t: S[sid] ? S[sid].t : now, hand: S[sid] ? S[sid].hand : 0, q: S[sid] ? S[sid].q : (back ? back.q || 0 : 0) };
     return { ok: true, token: token, sid: sid, seat: seat };
   }
   if (a === 'hand') {
@@ -272,6 +287,12 @@ function core(db, p, now, STAFF) {
     if (db.questions.length > 300) db.questions = db.questions.slice(-300);
     return { ok: true };
   }
+  if (a === 'leave') {
+    var me3 = auth(); if (!me3) return { ok: true };
+    var sid3 = String(p.sid).toUpperCase();
+    db.left[sid3] = { nick: me3.nick, g: me3.g || '', q: me3.q || 0 }; delete S[sid3];
+    return { ok: true };
+  }
   if (a === 'checkpin') return { ok: teacher, role: role, name: name };
   if (!teacher) return { ok: false, msg: '老師或助教密碼不對' };
   if (a === 'award') { var s1 = S[p.sid]; if (s1) s1.q = Math.max(0, (s1.q || 0) + (p.d || 1)); return { ok: true }; }
@@ -286,8 +307,8 @@ function core(db, p, now, STAFF) {
     });
     return { ok: true };
   }
-  if (a === 'kick') { delete S[p.sid]; return { ok: true }; }
-  if (a === 'reset') { db.students = {}; db.questions = []; db.seq = 0; return { ok: true }; }
+  if (a === 'kick') { var k4 = S[p.sid]; if (k4) { db.left[p.sid] = { nick: k4.nick, g: k4.g || '', q: k4.q || 0 }; delete S[p.sid]; } return { ok: true }; }
+  if (a === 'reset') { db.students = {}; db.questions = []; db.seq = 0; db.left = {}; return { ok: true }; }
   return { ok: false, msg: 'unknown action' };
 }
 
@@ -493,7 +514,7 @@ function studentView() {
   drawPanel(); bindRefresh(); poll(API_URL ? 6000 : 1500);
 }
 function myRow() { return state && me ? state.students.find(x => x.seat === me.seat && x.nick === me.nick) : null; }
-let missRow = 0;
+let missRow = 0, panelBusy = false;
 function drawPanel() {
   const panel = document.getElementById('panel');
   const row = myRow();
@@ -527,8 +548,9 @@ function drawPanel() {
     ${myQ ? `<div class="card queue"><div class="qh">💬 你的問題排在第 <b>${qPos}</b> 位${qPos > 1 ? `，前面還有 ${qPos - 1} 個` : '，下一個就是你'}</div><div class="qt">${esc(myQ.text)}</div><p class="hint">老師回答後，才能再問下一題。</p></div>`
       : `<div class="card"><label class="field" style="margin:0"><span>想問的問題，打字送出，會出現在留言板</span><textarea id="ask" maxlength="200" placeholder="例如：做好的網站可以放到 IG 嗎？"></textarea></label><button class="btn block" id="send" style="margin-top:10px">送出問題</button><p class="msg" id="msg2"></p></div>`}`;
   if (document.getElementById('ask')) document.getElementById('ask').value = keep;
+  if (panelBusy) panel.querySelectorAll('button').forEach(b => b.disabled = true);
   const ob = document.getElementById('out');
-  ob.onclick = () => { if (!ob.dataset.arm) { ob.dataset.arm = 1; ob.textContent = '確定登出？'; setTimeout(() => { if (ob.isConnected) { delete ob.dataset.arm; ob.textContent = '登出'; } }, 3000); return; } me = null; store.d('cls-me'); delete panel.dataset.mode; delete panel.dataset.sig; drawPanel(); toast('已登出，要換人可以重新簽到'); };
+  ob.onclick = async () => { if (ob.disabled) return; if (!ob.dataset.arm) { ob.dataset.arm = 1; ob.textContent = '確定登出？'; setTimeout(() => { if (ob.isConnected) { delete ob.dataset.arm; ob.textContent = '登出'; } }, 3000); return; } const m0 = me; await whileBusy([ob, ...panel.querySelectorAll('button')], '登出中…', () => api('leave', { sid: m0.sid, token: m0.token })).catch(() => {}); me = null; store.d('cls-me'); delete panel.dataset.mode; delete panel.dataset.sig; drawPanel(); refresh(); toast('已登出，座位讓出來了。之後用同一個學號簽到，互動次數會接著算'); };
   const hb = document.getElementById('hand');
   if (!r.hand && cool > 0) {
     hb.disabled = true; hb.classList.add('cool');
@@ -536,17 +558,17 @@ function drawPanel() {
     clearInterval(drawPanel.cd); drawPanel.cd = setInterval(() => { left--; if (left <= 0) { clearInterval(drawPanel.cd); hb.disabled = false; hb.classList.remove('cool'); hb.textContent = '✋ 舉手'; } else hb.textContent = `⏳ ${left} 秒後可以再舉手`; }, 1000);
   }
   hb.onclick = async () => {
-    if (hb.disabled) return;
-    hb.disabled = true; hb.style.opacity = '.7';
+    if (hb.disabled || panelBusy) return;
+    panelBusy = true; panel.querySelectorAll('button').forEach(b => b.disabled = true); hb.textContent = r.hand ? '放下中…' : '舉手中…';
     try { const r2 = await api('hand', { sid: me.sid, token: me.token, up: !r.hand }); if (!r2.ok) toast(r2.msg); } catch (e) { toast('連線失敗，請再按一次'); }
-    hb.style.opacity = ''; delete panel.dataset.sig; await refresh(); hb.disabled = hb.classList.contains('cool');
+    panelBusy = false; delete panel.dataset.sig; await refresh(); if (panel.dataset.sig === undefined) drawPanel();
   };
   const sb = document.getElementById('send');
   if (sb) sb.onclick = async () => {
-    const t = document.getElementById('ask').value.trim(); if (!t || sb.disabled) return;
-    sb.disabled = true; sb.textContent = '送出中…';
+    const t = document.getElementById('ask').value.trim(); if (!t || sb.disabled || panelBusy) return;
+    panelBusy = true; panel.querySelectorAll('button').forEach(b => b.disabled = true); sb.textContent = '送出中…';
     let r2; try { r2 = await api('ask', { sid: me.sid, token: me.token, text: t, cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) }); } catch (e) { r2 = { ok: false, msg: '連線失敗，請再按一次' }; }
-    sb.disabled = false; sb.textContent = '送出問題';
+    panelBusy = false; if (sb.isConnected) { panel.querySelectorAll('button').forEach(b => b.disabled = false); sb.textContent = '送出問題'; const h2 = document.getElementById('hand'); if (h2) h2.disabled = h2.classList.contains('cool'); }
     if (r2.ok) { const ab = document.getElementById('ask'); if (ab) ab.value = ''; toast('問題送出了，老師會看到'); delete panel.dataset.sig; refresh(); } else { const m2 = document.getElementById('msg2'); if (m2) m2.textContent = r2.msg; else toast(r2.msg); }
   };
 }
@@ -573,8 +595,9 @@ let pin = sessionStorage.getItem('cls-pin') || '', role = '', staffName = '';
 function teacherGate() {
   app.innerHTML = `<div class="gate card"><h3 style="margin-top:0">老師／助教登入</h3><label class="field"><span>老師或助教密碼</span><input id="pin" type="password" inputmode="numeric"></label><button class="btn block" id="go">進入</button><p class="msg" id="msg"></p></div>`;
   document.getElementById('go').onclick = async () => {
-    const v = document.getElementById('pin').value.trim();
-    const r = await api('checkpin', { pin: v });
+    const v = document.getElementById('pin').value.trim(); if (!v) return;
+    const go = document.getElementById('go');
+    let r; try { r = await whileBusy([go], '確認中…', () => api('checkpin', { pin: v })); } catch (e) { document.getElementById('msg').textContent = '連線失敗，請再按一次'; return; }
     if (r.ok) { pin = v; role = r.role; staffName = r.name || ''; sessionStorage.setItem('cls-pin', v); teacherView(); } else document.getElementById('msg').textContent = '密碼不對';
   };
 }
@@ -590,25 +613,31 @@ function teacherView() {
   </div></div></section>
   <section class="pane" id="pane-rank" hidden><div class="card"><div class="pane-h"><h3>🏆 互動排行榜</h3><button class="btn alt sm" id="csv">匯出名單</button></div><p class="hint">只有老師和助教看得到。舉手回答、提問被解決、老師手動 +1，都算一次互動。</p><div id="ranklist"></div></div></section>
   <section class="pane" id="pane-qa" hidden><div class="card"><div class="pane-h"><h3>💬 這堂課的問題</h3><div class="filters"><button class="chipbtn on" data-f="all">全部</button><button class="chipbtn" data-f="open">待回答</button><button class="chipbtn" data-f="done">已解決</button><button class="btn alt sm" id="qcsv">匯出問題</button></div></div><div id="qalist"></div></div></section>`;
-  try { const q = qrcode(0, 'M'); q.addData(join); q.make(); document.getElementById('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0 }); } catch (e) {}
+  try { const q = qrcode(0, 'M'); q.addData(join); q.make(); document.getElementById('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0 }); document.getElementById('qrbigc').innerHTML = q.createSvgTag({ cellSize: 10, margin: 0 }); } catch (e) {}
+  // 點 QR code 放大，投影給全班掃
+  const qrCard = document.querySelector('.card.qr'), big = document.getElementById('qrbig');
+  document.getElementById('qrbigu').textContent = join;
+  qrCard.title = '點一下放大'; qrCard.onclick = () => big.classList.add('on');
+  big.onclick = () => big.classList.remove('on');
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') big.classList.remove('on'); });
   document.querySelectorAll('.tab').forEach(t => t.onclick = () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); document.querySelectorAll('.pane').forEach(pn => pn.hidden = pn.id !== 'pane-' + t.dataset.tab); draw(); });
   document.querySelectorAll('.chipbtn').forEach(c => c.onclick = () => { document.querySelectorAll('.chipbtn').forEach(x => x.classList.toggle('on', x === c)); qaFilter = c.dataset.f; drawQA(true); });
   document.getElementById('csv').onclick = exportCSV;
   document.getElementById('qcsv').onclick = exportQA;
   document.getElementById('logout').onclick = () => { sessionStorage.removeItem('cls-pin'); pin = ''; role = ''; clearInterval(timer); teacherGate(); };
   const rb = document.getElementById('reset');
-  rb.onclick = async () => { if (rb.dataset.arm) { await api('reset', { pin }); delete rb.dataset.arm; rb.textContent = '清空重來'; refresh(); toast('已清空'); } else { rb.dataset.arm = 1; rb.textContent = '確定清空？再按一次'; setTimeout(() => { delete rb.dataset.arm; rb.textContent = '清空重來'; }, 3000); } };
+  rb.onclick = async () => { if (rb.disabled) return; if (rb.dataset.arm) { await whileBusy([rb], '清空中…', () => api('reset', { pin })); delete rb.dataset.arm; rb.textContent = '清空重來'; refresh(); toast('已清空'); } else { rb.dataset.arm = 1; rb.textContent = '確定清空？再按一次'; setTimeout(() => { delete rb.dataset.arm; rb.textContent = '清空重來'; }, 3000); } };
   bindRefresh(); poll(API_URL ? 3000 : 1500);
 }
 let qaFilter = 'all';
 function drawRank() {
   const box = document.getElementById('ranklist'); if (!box || !state) return;
-  const S = state.students.slice().sort((a, b) => b.q - a.q || a.seat - b.seat);
+  const S = state.students.concat(state.gone || []).sort((a, b) => b.q - a.q || (a.seat || 999) - (b.seat || 999));
   const top = Math.max(1, ...S.map(x => x.q));
-  const sig = S.map(x => [x.sid, x.nick, x.q].join(':')).join('|');
+  const sig = S.map(x => [x.sid, x.nick, x.q, x.seat].join(':')).join('|');
   if (box.dataset.sig === sig) return; box.dataset.sig = sig;
   let rank = 0, prev = -1;
-  box.innerHTML = S.length ? `<div class="rank-list">${S.map((x, i) => { if (x.q !== prev) { rank = i + 1; prev = x.q; } return `<div class="rk"><span class="rn ${rank <= 3 && x.q ? 'r' + rank : ''}">${rank}</span><span class="ra">${seatSVG({ nick: x.nick, seat: x.seat, g: x.g })}</span><span class="rw"><b>${esc(x.nick)}</b><small>${x.seat} 號・${esc(x.sid)}</small></span><span class="rb"><i style="width:${Math.round(x.q / top * 100)}%"></i></span><span class="rq">${x.q}</span></div>`; }).join('')}</div>` : '<p class="empty">還沒有人簽到</p>';
+  box.innerHTML = S.length ? `<div class="rank-list">${S.map((x, i) => { if (x.q !== prev) { rank = i + 1; prev = x.q; } return `<div class="rk"><span class="rn ${rank <= 3 && x.q ? 'r' + rank : ''}">${rank}</span><span class="ra">${seatSVG({ nick: x.nick, seat: x.seat, g: x.g })}</span><span class="rw"><b>${esc(x.nick)}</b><small>${x.seat ? x.seat + ' 號' : '已登出'}・${esc(x.sid)}</small></span><span class="rb"><i style="width:${Math.round(x.q / top * 100)}%"></i></span><span class="rq">${x.q}</span></div>`; }).join('')}</div>` : '<p class="empty">還沒有人簽到</p>';
 }
 function drawQA(force) {
   const box = document.getElementById('qalist'); if (!box || !state) return;
@@ -635,10 +664,11 @@ function drawSide() {
   if (hb.dataset.h !== hh) {
     hb.innerHTML = hh; hb.dataset.h = hh;
     hb.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
-      b.disabled = true;
       const a = b.dataset.a;
-      if (a === 'award-lower') { await api('award', { pin, sid: b.dataset.s, d: 1 }); await api('lower', { pin, sid: b.dataset.s }); }
-      if (a === 'lower') await api('lower', { pin, sid: b.dataset.s });
+      await whileBusy([b, ...b.closest('.item').querySelectorAll('button')], '處理中…', async () => {
+        if (a === 'award-lower') { await api('award', { pin, sid: b.dataset.s, d: 1 }); await api('lower', { pin, sid: b.dataset.s }); }
+        if (a === 'lower') await api('lower', { pin, sid: b.dataset.s });
+      }).catch(() => toast('連線失敗，請再按一次'));
       refresh();
     });
   }
@@ -651,16 +681,19 @@ function seatPop(st) {
   pop.classList.add('on');
   c.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => {
     const x = b.dataset.x;
-    if (x === '1' || x === '-1') await api('award', { pin, sid: st.sid, d: +x });
-    if (x === 'lower') await api('lower', { pin, sid: st.sid });
-    if (x === 'kick') { if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = '確定移出？'; return; } await api('kick', { pin, sid: st.sid }); }
+    if (x === 'kick' && !b.dataset.arm) { b.dataset.arm = 1; b.textContent = '確定移出？'; return; }
+    if (x !== 'close') await whileBusy([b, ...c.querySelectorAll('button')], '處理中…', async () => {
+      if (x === '1' || x === '-1') await api('award', { pin, sid: st.sid, d: +x });
+      if (x === 'lower') await api('lower', { pin, sid: st.sid });
+      if (x === 'kick') await api('kick', { pin, sid: st.sid });
+    }).catch(() => toast('連線失敗，請再按一次'));
     pop.classList.remove('on'); refresh();
   });
 }
 document.getElementById('pop').onclick = e => { if (e.target.id === 'pop') e.currentTarget.classList.remove('on'); };
 function ago(t) { const s = Math.max(0, Math.round(((state && state.now) || Date.now()) - t) / 1000 | 0); return s < 60 ? '剛剛' : Math.floor(s / 60) + ' 分鐘前'; }
 function exportCSV() {
-  const rows = [['學號', '名字', '座位', '互動次數']].concat(state.students.slice().sort((a, b) => b.q - a.q || a.seat - b.seat).map(x => [x.sid, x.nick, x.seat, x.q]));
+  const rows = [['學號', '名字', '座位', '互動次數']].concat(state.students.concat(state.gone || []).sort((a, b) => b.q - a.q || (a.seat || 999) - (b.seat || 999)).map(x => [x.sid, x.nick, x.seat || '已登出', x.q]));
   const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '課堂互動名單.csv'; a.click();
 }
@@ -695,12 +728,15 @@ function drawBoard(teacher) {
         if (r === 'edit') {
           el.querySelector('.acts').outerHTML = `<textarea placeholder="回覆或解決方案"></textarea><div class="acts"><button class="btn sm" data-r="save">儲存回覆</button></div>`;
           const t2 = el.querySelector('textarea'); t2.value = q.reply || ''; t2.focus();
-          el.querySelector('[data-r="save"]').onclick = async () => { await api('resolve', { pin, id: q.id, reply: t2.value }); t2.value = ''; el.dataset.sig = ''; refresh(); };
+          const sv = el.querySelector('[data-r="save"]');
+          sv.onclick = async () => { if (sv.disabled) return; t2.readOnly = true; await whileBusy([sv], '儲存中…', () => api('resolve', { pin, id: q.id, reply: t2.value })).catch(() => toast('連線失敗，請再按一次')); t2.readOnly = false; t2.value = ''; el.dataset.sig = ''; refresh(); };
           return;
         }
         if (r === 'skip' && !b.dataset.arm) { b.dataset.arm = 1; b.textContent = '確定刪除？'; return; }
-        b.disabled = true;
-        await api('resolve', r === 'skip' ? { pin, id: q.id, skip: true } : { pin, id: q.id, award: r === '1', reply: ta ? ta.value : '' });
+        if (b.disabled) return;
+        if (ta) ta.readOnly = true;
+        await whileBusy([b, ...el.querySelectorAll('button')], '處理中…', () => api('resolve', r === 'skip' ? { pin, id: q.id, skip: true } : { pin, id: q.id, award: r === '1', reply: ta ? ta.value : '' })).catch(() => toast('連線失敗，請再按一次'));
+        if (ta) ta.readOnly = false;
         if (ta) ta.value = ''; el.dataset.sig = ''; refresh();
       });
     } else {
@@ -715,6 +751,12 @@ function draw() {
   const room = document.getElementById('room'); if (!room || !state) return;
   if (isTeacher) { renderRoom(room, { big: true, onSeat: seatPop }); drawSide(); drawRank(); drawQA(); }
   else { renderRoom(room, { mySeat: me ? me.seat : 0 }); drawPanel(); drawBoard(false); }
+}
+// 等待中：把一組按鈕全部變灰、不能按，結束後還原
+async function whileBusy(btns, label, fn) {
+  const list = [...btns].filter(Boolean), old = list.map(b => [b, b.textContent, b.disabled]);
+  list.forEach(b => b.disabled = true); if (label && list[0]) list[0].textContent = label;
+  try { return await fn(); } finally { old.forEach(([b, t, d]) => { if (b.isConnected) { b.disabled = d; b.textContent = t; } }); }
 }
 // 手動重新整理：按一次馬上更新，之後要等 30 秒才能再按，避免一直打 API
 const MANUAL_GAP = 30;
