@@ -287,7 +287,7 @@
     <div class="prompt">
       <div class="prompt-head"><div><b><span class="step-tag">第 1 輪</span>一次給完整藍圖</b><small>只要改第一行，寫上你的主題</small></div><button class="btn copy" data-target="p-r1">一鍵複製</button></div>
       <pre id="p-r1">我的主題：（在這裡寫你的主題，例如咖啡店、房仲）
-請先幫我編一個適合這個主題的虛構品牌（名稱、讀者、風格），再用畫布做一個「社群小編工具箱」網頁，上方用分頁切換四個工具：
+請先幫我編一個適合這個主題的虛構品牌（名稱、讀者、風格），再做一個可以直接預覽、操作的「社群小編工具箱」網頁，上方用分頁切換四個工具：
 1. 一文多用：填「要宣傳什麼、時間、讀者、地點」，產生一段給 ChatGPT 的提示詞，請它寫成 IG、Threads、FB、YT Shorts 腳本、限動五個版本，每版前面加【平台】標題；把回答整段貼回來，自動分成五欄，各自可以複製，顯示字數。
 2. 生圖提示詞：用同一份資料，產生 IG 貼文圖（直式 4:5）和限動圖（直式 9:16，上下留空）兩段提示詞，各有複製按鈕。
 3. 留言回覆範本：依分類放 12 則常見留言的回覆，輸入留言者名字會自動帶入，點一下就複製，可以搜尋，也可以新增自己的範本。
@@ -362,7 +362,7 @@
       <div class="prompt-head"><div><b><span class="step-tag">第 1 輪</span>一次做出讓人驚豔的網站</b><small>只要改第一行，寫上你的主題</small></div><button class="btn copy" data-target="p-w1">一鍵複製</button></div>
       <pre id="p-w1">我的主題：（在這裡寫你的主題，例如咖啡店、房仲）
 請先幫我編一份這個主題的虛構品牌資料（名稱、主打、價格、特色、優惠、地點），以這份資料為準，沒有的不要自己編。
-再用畫布做一個讓人眼睛一亮的一頁式形象網站，要有品牌自己的風格，不要像模板：
+再做一個可以直接預覽、讓人眼睛一亮的一頁式形象網站，要有品牌自己的風格，不要像模板：
 ・全螢幕主視覺：大標題、一句標語、一個行動按鈕
 ・品牌故事、三個特色、主打商品或服務、優惠、常見問題、聯絡資訊
 ・配色和字體符合品牌個性，捲動時區塊淡入；圖片先用漸層色塊代替
@@ -374,8 +374,12 @@
       <pre id="p-w2">很好，請保留整體設計，只改文案：用適合我主題的角色、對象、目的重寫。主標題、標語、按鈕文字各給我 3 個選項讓我挑，我選好再換上去。其他地方不要改。</pre>
     </div>
     <div class="prompt">
-      <div class="prompt-head"><div><b><span class="step-tag">第 3 輪</span>生圖片，換掉色塊</b><small>直接貼，一張生完再生下一張</small></div><button class="btn copy" data-target="p-w3">一鍵複製</button></div>
-      <pre id="p-w3">請幫我想三張適合這個網站的圖片（一張橫式主視覺、一張直式、一張正方形），先告訴我畫面，我說可以再一張一張生。圖上不要有任何文字。生好後換掉網站上的色塊，其他地方不要改。</pre>
+      <div class="prompt-head"><div><b><span class="step-tag">第 3 輪 ①</span>先生三張圖片</b><small>直接貼，三張一次生好（約 2 分鐘）</small></div><button class="btn copy" data-target="p-w3">一鍵複製</button></div>
+      <pre id="p-w3">請照這個網站的風格，直接生三張圖片（一張橫式主視覺、一張直式情境、一張正方形商品），不用等我確認，圖上不要有任何文字。</pre>
+    </div>
+    <div class="prompt">
+      <div class="prompt-head"><div><b><span class="step-tag">第 3 輪 ②</span>把圖換進網站</b><small>三張圖生好後再貼</small></div><button class="btn copy" data-target="p-w3b">一鍵複製</button></div>
+      <pre id="p-w3b">把這三張圖換進網站，取代原本的色塊，其他地方不要改。</pre>
     </div>
     <div class="prompt">
       <div class="prompt-head"><div><b><span class="step-tag">第 4 輪</span>發布成網站</b><small>有網站功能的直接貼；學校帳號沒有，畫布裡的網站就是成品</small></div><button class="btn copy" data-target="p-w4">一鍵複製</button></div>
@@ -442,7 +446,7 @@
     <p class="lead">轉盤放到前台當促銷活動，小編工具變成店家後台；小編寫的公告，會出現在官網的「最新消息」。上傳三個 MD 檔，貼一段提示詞。</p>
     <div class="prompt">
       <div class="prompt-head"><div><b><span class="step-tag">第 1 輪</span>上傳三個 MD 檔，貼上這段</b><small>形象網站、抽獎轉盤、社群小編工具的 MD 檔</small></div><button class="btn copy" data-target="p-j1">一鍵複製</button></div>
-      <pre id="p-j1">我上傳了三個 MD 檔：形象網站、抽獎轉盤、社群小編工具。請用畫布把它們接成同一個網站：保留各自的設計和功能，不要重做，只負責接起來，配色和字體以形象網站為準，看起來像同一個品牌。
+      <pre id="p-j1">我上傳了三個 MD 檔：形象網站、抽獎轉盤、社群小編工具。請把它們接成同一個可以直接預覽的網站：保留各自的設計和功能，不要重做，只負責接起來，配色和字體以形象網站為準，看起來像同一個品牌。
 
 前台（給客人）：
 1. 首頁：形象網站原本的內容，文案不要改。
