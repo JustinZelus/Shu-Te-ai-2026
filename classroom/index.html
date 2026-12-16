@@ -74,7 +74,7 @@ header.top h1 small{display:block;font-size:12px;color:var(--muted);font-weight:
 .mecard h3{margin:0;font-size:20px}
 .mecard p{margin:2px 0 0;color:var(--muted);font-size:14px}
 .pts{display:inline-block;margin-top:6px;background:var(--gold);color:#4A3311;font-weight:900;border-radius:99px;padding:2px 10px;font-size:14px}
-.handbtn{font-size:22px;padding:18px}
+.handbtn{font-size:20px;padding:16px 12px}
 .handbtn.up{background:var(--accent);box-shadow:0 3px 0 #B4533A}
 textarea{width:100%;min-height:84px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;resize:vertical;outline:none;background:#fff}
 textarea:focus{border-color:var(--accent2)}
@@ -139,6 +139,10 @@ textarea:focus{border-color:var(--accent2)}
 @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-3px)}}
 .seat .badge{top:22px}
 .seat.me:after{top:22px}
+.queue .qh{font-weight:900;font-size:16px}
+.queue .qh b{color:var(--accent);font-size:22px}
+.queue .qt{margin-top:6px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:15px;white-space:pre-wrap;word-break:break-word}
+.handbtn.cool{background:#B9AFA3;box-shadow:0 3px 0 #9A9085}
 </style>
 </head>
 <body>
@@ -169,7 +173,7 @@ function core(db, p, now, PIN) {
   function view() {
     var st = [], qs = [];
     for (var k in S) {
-      var x = S[k], o = { seat: x.seat, nick: x.nick, hand: x.hand || 0, q: x.q || 0 };
+      var x = S[k], o = { seat: x.seat, nick: x.nick, hand: x.hand || 0, hoff: x.hoff || 0, q: x.q || 0 };
       if (teacher) { o.sid = k; o.t = x.t; }
       st.push(o);
     }
@@ -199,12 +203,20 @@ function core(db, p, now, PIN) {
   }
   if (a === 'hand') {
     var me = auth(); if (!me) return { ok: false, msg: '請重新簽到' };
-    me.hand = p.up ? now : 0; return { ok: true };
+    if (p.up) {
+      if (me.hand) return { ok: true };
+      var wait = Math.ceil((10000 - (now - (me.hoff || 0))) / 1000);
+      if (wait > 0) return { ok: false, wait: wait, msg: '剛放下手，' + wait + ' 秒後才能再舉手' };
+      me.hand = now;
+    } else if (me.hand) { me.hand = 0; me.hoff = now; }
+    return { ok: true };
   }
   if (a === 'ask') {
     var me2 = auth(); if (!me2) return { ok: false, msg: '請重新簽到' };
     var text = String(p.text || '').trim().slice(0, 200);
     if (p.cid && db.questions.some(function (q) { return q.cid === p.cid; })) return { ok: true };
+    var mySid = String(p.sid).toUpperCase();
+    if (db.questions.some(function (q) { return q.sid === mySid && q.st === 'open'; })) return { ok: false, msg: '你的問題還在排隊，老師回答後才能再問下一題' };
     if (!text) return { ok: false, msg: '請先寫下你的問題' };
     db.questions.push({ id: ++db.seq, sid: String(p.sid).toUpperCase(), nick: me2.nick, text: text, t: now, st: 'open', cid: p.cid ? String(p.cid).slice(0, 40) : '' });
     if (db.questions.length > 300) db.questions = db.questions.slice(-300);
@@ -213,7 +225,7 @@ function core(db, p, now, PIN) {
   if (a === 'checkpin') return { ok: teacher };
   if (!teacher) return { ok: false, msg: '老師密碼不對' };
   if (a === 'award') { var s1 = S[p.sid]; if (s1) s1.q = Math.max(0, (s1.q || 0) + (p.d || 1)); return { ok: true }; }
-  if (a === 'lower') { var s2 = S[p.sid]; if (s2) s2.hand = 0; return { ok: true }; }
+  if (a === 'lower') { var s2 = S[p.sid]; if (s2 && s2.hand) { s2.hand = 0; s2.hoff = now; } return { ok: true }; }
   if (a === 'resolve') {
     db.questions.forEach(function (q) {
       if (q.id !== p.id) return;
@@ -383,21 +395,43 @@ function drawPanel() {
     document.getElementById('join').onclick = join;
     return;
   }
-  const r = row || { q: 0, hand: 0 };
-  if (panel.dataset.mode === 'in' && panel.dataset.hand === String(!!r.hand) && panel.dataset.q === String(r.q)) return;
+  if (!state) { if (!panel.dataset.mode) panel.innerHTML = '<div class="card"><p class="hint" style="margin:0">連線中…</p></div>'; return; }
+  const r = row || { q: 0, hand: 0, hoff: 0 };
+  const hands = state.students.filter(x => x.hand).sort((a, b) => a.hand - b.hand);
+  const handPos = r.hand ? hands.findIndex(x => x.seat === me.seat) + 1 : 0;
+  const openQs = state.questions.filter(q => q.st === 'open').sort((a, b) => a.t - b.t);
+  const myQ = openQs.find(q => q.seat === me.seat && q.nick === me.nick);
+  const qPos = myQ ? openQs.indexOf(myQ) + 1 : 0;
+  const cool = Math.max(0, Math.ceil((10000 - (state.now - (r.hoff || 0))) / 1000));
+  const sig = [!!r.hand, r.q, handPos, myQ ? myQ.id + ':' + qPos : '', cool > 0].join('|');
+  if (panel.dataset.mode === 'in' && panel.dataset.sig === sig) return;
   const keep = document.getElementById('ask') ? document.getElementById('ask').value : '';
-  panel.dataset.mode = 'in'; panel.dataset.hand = String(!!r.hand); panel.dataset.q = String(r.q);
-  panel.innerHTML = `<div class="card mecard"><div class="av">${seatSVG({ nick: me.nick, sid: me.sid, seat: me.seat, hand: r.hand })}</div><div><h3>${esc(me.nick)}</h3><p>座位 ${me.seat} 號・${esc(me.sid)}</p><span class="pts">★ 加分 ${r.q} 次</span></div></div>
-    <button class="btn block handbtn ${r.hand ? 'up' : ''}" id="hand">${r.hand ? '✋ 手舉著中・再按一下放下' : '✋ 舉手'}</button>
-    <div class="card"><label class="field" style="margin:0"><span>想問的問題，打字送出，會出現在留言板</span><textarea id="ask" maxlength="200" placeholder="例如：做好的網站可以放到 IG 嗎？"></textarea></label><button class="btn block" id="send" style="margin-top:10px">送出問題</button><p class="msg" id="msg2"></p></div>`;
-  document.getElementById('ask').value = keep;
-  document.getElementById('hand').onclick = async () => { const hb = document.getElementById('hand'); hb.disabled = true; hb.style.opacity = '.7'; try { const r2 = await api('hand', { sid: me.sid, token: me.token, up: !r.hand }); if (!r2.ok) toast(r2.msg); } catch (e) { toast('連線失敗，請再按一次'); } hb.disabled = false; hb.style.opacity = ''; delete document.getElementById('panel').dataset.hand; await refresh(); };
-  document.getElementById('send').onclick = async () => {
-    const t = document.getElementById('ask').value.trim(); if (!t) return;
-    const sb = document.getElementById('send'); sb.disabled = true; sb.textContent = '送出中…';
+  panel.dataset.mode = 'in'; panel.dataset.sig = sig;
+  const handLabel = r.hand ? `✋ 舉手中・第 ${handPos} 位（再按放下）` : '✋ 舉手';
+  panel.innerHTML = `<div class="card mecard"><div class="av">${seatSVG({ nick: me.nick, seat: me.seat, hand: r.hand })}</div><div><h3>${esc(me.nick)}</h3><p>座位 ${me.seat} 號・${esc(me.sid)}</p><span class="pts">★ 加分 ${r.q} 次</span></div></div>
+    <button class="btn block handbtn ${r.hand ? 'up' : ''}" id="hand">${handLabel}</button>
+    ${myQ ? `<div class="card queue"><div class="qh">💬 你的問題排在第 <b>${qPos}</b> 位${qPos > 1 ? `，前面還有 ${qPos - 1} 個` : '，下一個就是你'}</div><div class="qt">${esc(myQ.text)}</div><p class="hint">老師回答後，才能再問下一題。</p></div>`
+      : `<div class="card"><label class="field" style="margin:0"><span>想問的問題，打字送出，會出現在留言板</span><textarea id="ask" maxlength="200" placeholder="例如：做好的網站可以放到 IG 嗎？"></textarea></label><button class="btn block" id="send" style="margin-top:10px">送出問題</button><p class="msg" id="msg2"></p></div>`}`;
+  if (document.getElementById('ask')) document.getElementById('ask').value = keep;
+  const hb = document.getElementById('hand');
+  if (!r.hand && cool > 0) {
+    hb.disabled = true; hb.classList.add('cool');
+    let left = cool; hb.textContent = `⏳ ${left} 秒後可以再舉手`;
+    clearInterval(drawPanel.cd); drawPanel.cd = setInterval(() => { left--; if (left <= 0) { clearInterval(drawPanel.cd); hb.disabled = false; hb.classList.remove('cool'); hb.textContent = '✋ 舉手'; } else hb.textContent = `⏳ ${left} 秒後可以再舉手`; }, 1000);
+  }
+  hb.onclick = async () => {
+    if (hb.disabled) return;
+    hb.disabled = true; hb.style.opacity = '.7';
+    try { const r2 = await api('hand', { sid: me.sid, token: me.token, up: !r.hand }); if (!r2.ok) toast(r2.msg); } catch (e) { toast('連線失敗，請再按一次'); }
+    hb.style.opacity = ''; delete panel.dataset.sig; await refresh(); hb.disabled = hb.classList.contains('cool');
+  };
+  const sb = document.getElementById('send');
+  if (sb) sb.onclick = async () => {
+    const t = document.getElementById('ask').value.trim(); if (!t || sb.disabled) return;
+    sb.disabled = true; sb.textContent = '送出中…';
     let r2; try { r2 = await api('ask', { sid: me.sid, token: me.token, text: t, cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) }); } catch (e) { r2 = { ok: false, msg: '連線失敗，請再按一次' }; }
     sb.disabled = false; sb.textContent = '送出問題';
-    if (r2.ok) { document.getElementById('ask').value = ''; toast('問題送出了，老師會看到'); refresh(); } else document.getElementById('msg2').textContent = r2.msg;
+    if (r2.ok) { document.getElementById('ask').value = ''; toast('問題送出了，老師會看到'); delete panel.dataset.sig; refresh(); } else document.getElementById('msg2').textContent = r2.msg;
   };
 }
 async function join() {
@@ -531,7 +565,7 @@ async function refresh() {
   try { const r = await api('state', isTeacher ? { pin } : {}); if (r && r.ok) { state = r; draw(); } } catch (e) {}
 }
 let timer;
-function poll(ms) { clearInterval(timer); refresh(); timer = setInterval(() => { if (!document.hidden) refresh(); }, ms); }
+function poll(ms) { clearInterval(timer); const lr = +(store.g('cls-lr') || 0), nw = Date.now(); store.s('cls-lr', nw); if (API_URL && nw - lr < 2000) setTimeout(refresh, 2000); else refresh(); timer = setInterval(() => { if (!document.hidden) refresh(); }, ms); }
 window.addEventListener('storage', e => { if (!API_URL && e.key === 'cls-demo') refresh(); });
 
 if (!API_URL) document.getElementById('demo').hidden = false;
