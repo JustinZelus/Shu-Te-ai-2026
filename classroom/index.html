@@ -143,10 +143,34 @@ textarea:focus{border-color:var(--accent2)}
 .queue .qh b{color:var(--accent);font-size:22px}
 .queue .qt{margin-top:6px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:15px;white-space:pre-wrap;word-break:break-word}
 .handbtn.cool{background:#B9AFA3;box-shadow:0 3px 0 #9A9085}
+.tabs{display:flex;gap:6px;margin:0 0 14px;overflow-x:auto}
+.tab{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 16px;font-weight:900;font-size:15px;color:var(--muted);white-space:nowrap}
+.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tab .ct{font-size:12px;opacity:.8}
+.pane-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.pane-h h3{margin:0;font-size:18px;flex:1}
+.filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chipbtn{background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-weight:700;font-size:13px}
+.chipbtn.on{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+.rank-list{display:grid;gap:6px;margin-top:10px}
+.rk{display:grid;grid-template-columns:36px 52px 1fr minmax(80px,2fr) 40px;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 12px}
+.rn{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:var(--wall);color:var(--muted)}
+.rn.r1{background:#F2B84B;color:#4A3311}.rn.r2{background:#CFD3D8;color:#3B4048}.rn.r3{background:#D9A06A;color:#4A2E14}
+.ra svg{width:52px;height:auto;display:block}
+.rw b{display:block;font-size:15px}.rw small{color:var(--muted);font-size:12px}
+.rb{height:10px;background:var(--wall);border-radius:99px;overflow:hidden}.rb i{display:block;height:100%;background:var(--accent2);border-radius:99px}
+.rq{font-size:20px;font-weight:900;text-align:right}
+@media (max-width:560px){.rk{grid-template-columns:30px 40px 1fr 34px}.rb{display:none}.ra svg{width:40px}}
+.qa{border-bottom:1px dashed var(--line);padding:10px 2px}
+.qa .h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;flex-wrap:wrap}
+.qa .h small{color:var(--muted);font-weight:500}
+.qa .qn{width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;display:grid;place-items:center}
+.qa .tx{font-size:16px;margin:6px 0 0 32px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.qa .reply{margin-left:32px}
 </style>
 </head>
 <body>
-<div id="demo" class="demo" hidden>試用模式：資料只存在這台電腦的瀏覽器，開兩個分頁就能模擬老師和學生。老師密碼 <b>1217</b>。</div>
+<div id="demo" class="demo" hidden>試用模式：資料只存在這台電腦的瀏覽器，開兩個分頁就能模擬老師和學生。老師密碼 <b>1217</b>，助教密碼 <b>1218</b>。</div>
 <div class="wrap" id="app"></div>
 <div class="pop" id="pop"><div class="card" id="popc"></div></div>
 <div class="toast" id="toast"></div>
@@ -156,15 +180,17 @@ textarea:focus{border-color:var(--accent2)}
 // ===== 設定 =====
 // 部署 Google Apps Script 後，把「網頁應用程式網址」貼在這裡；空白就是試用模式。
 const API_URL = 'https://script.google.com/macros/s/AKfycbwDtX11KERxBeMvcNW0Ej3Kx6YqvKZgN6D6BzUFqbxAQ67N-iIYNBiICvCKvGLGzqzF/exec';
-const DEMO_PIN = '1217';
+const DEMO_PIN = '1217', DEMO_TA = '1218';
 
 // 共用邏輯：網頁的「試用模式」和 Google Apps Script 後端用同一份。
 var SEATS = 20, ROW = 5, MAXSEAT = 200;
-function core(db, p, now, PIN) {
+function core(db, p, now, PIN, TA_PIN) {
   db.students = db.students || {};
   db.questions = db.questions || [];
   db.seq = db.seq || 0;
-  var S = db.students, a = p.action, teacher = !!PIN && p.pin === PIN;
+  var S = db.students, a = p.action;
+  var role = PIN && p.pin === PIN ? 'teacher' : (TA_PIN && p.pin === TA_PIN ? 'ta' : '');
+  var teacher = !!role;
   function bySeat(seat) { for (var k in S) if (S[k].seat === seat) return k; return null; }
   function auth() {
     var sid = String(p.sid || '').toUpperCase();
@@ -177,16 +203,16 @@ function core(db, p, now, PIN) {
       if (teacher) { o.sid = k; o.t = x.t; }
       st.push(o);
     }
-    db.questions.slice(-60).forEach(function (q) {
+    (teacher ? db.questions : db.questions.slice(-60)).forEach(function (q) {
       if (q.st === 'skip') return;
       var s = S[q.sid];
-      var o = { id: q.id, text: q.text, t: q.t, st: q.st, reply: q.reply || '', rt: q.rt || 0, nick: s ? s.nick : (q.nick || ''), seat: s ? s.seat : 0 };
+      var o = { id: q.id, text: q.text, t: q.t, st: q.st, reply: q.reply || '', rt: q.rt || 0, by: q.by || '', nick: s ? s.nick : (q.nick || ''), seat: s ? s.seat : 0 };
       if (teacher) o.sid = q.sid;
       qs.push(o);
     });
     var top = 0; for (var k2 in S) top = Math.max(top, S[k2].seat);
     var seats = Math.max(SEATS, Math.ceil(top / ROW) * ROW);
-    return { ok: true, teacher: teacher, seats: seats, students: st, questions: qs, now: now };
+    return { ok: true, teacher: teacher, role: role, seats: seats, students: st, questions: qs, now: now };
   }
   if (a === 'state') return view();
   if (a === 'join') {
@@ -222,8 +248,8 @@ function core(db, p, now, PIN) {
     if (db.questions.length > 300) db.questions = db.questions.slice(-300);
     return { ok: true };
   }
-  if (a === 'checkpin') return { ok: teacher };
-  if (!teacher) return { ok: false, msg: '老師密碼不對' };
+  if (a === 'checkpin') return { ok: teacher, role: role };
+  if (!teacher) return { ok: false, msg: '老師或助教密碼不對' };
   if (a === 'award') { var s1 = S[p.sid]; if (s1) s1.q = Math.max(0, (s1.q || 0) + (p.d || 1)); return { ok: true }; }
   if (a === 'lower') { var s2 = S[p.sid]; if (s2 && s2.hand) { s2.hand = 0; s2.hoff = now; } return { ok: true }; }
   if (a === 'resolve') {
@@ -231,7 +257,7 @@ function core(db, p, now, PIN) {
       if (q.id !== p.id) return;
       if (p.skip) { q.st = 'skip'; return; }
       var reply = String(p.reply || '').trim().slice(0, 300);
-      if (reply) { q.reply = reply; q.rt = now; }
+      if (reply) { q.reply = reply; q.rt = now; q.by = role; }
       if (q.st === 'open') { q.st = 'done'; if (p.award && S[q.sid]) { S[q.sid].q = (S[q.sid].q || 0) + 1; q.awarded = true; } }
     });
     return { ok: true };
@@ -253,7 +279,7 @@ async function api(action, data = {}) {
   const p = Object.assign({ action }, data);
   if (!API_URL) {
     let db = {}; try { db = JSON.parse(store.g('cls-demo') || '{}') } catch (e) {}
-    const before = JSON.stringify(db), r = core(db, p, Date.now(), DEMO_PIN);
+    const before = JSON.stringify(db), r = core(db, p, Date.now(), DEMO_PIN, DEMO_TA);
     if (JSON.stringify(db) !== before) store.s('cls-demo', JSON.stringify(db));
     return JSON.parse(JSON.stringify(r));
   }
@@ -373,7 +399,7 @@ function renderRoom(container, opts = {}) {
     el.className = 'seat' + (st ? '' : ' empty') + (st && st.hand ? ' hand' : '') + (mine ? ' me' : '') + (st && opts.onSeat ? ' click' : '');
     const fresh = st && !seen.has(seat) && !firstPaint;
     if (fresh) el.classList.add('new');
-    el.innerHTML = seatSVG(st) + `<div class="nm">${st ? esc(st.nick) : `<span class="num">${seat}</span>`}</div>` + (st && st.q ? `<span class="badge">★ ${st.q}</span>` : '') + (bub ? `<div class="bubble" title="${esc(bub)}">💬 ${esc(bub.length > 9 ? bub.slice(0, 9) + '…' : bub)}</div>` : '');
+    el.innerHTML = seatSVG(st) + `<div class="nm">${st ? esc(st.nick) : `<span class="num">${seat}</span>`}</div>` + (st && st.q && opts.onSeat ? `<span class="badge">★ ${st.q}</span>` : '') + (bub ? `<div class="bubble" title="${esc(bub)}">💬 ${esc(bub.length > 9 ? bub.slice(0, 9) + '…' : bub)}</div>` : '');
     el.onclick = st && opts.onSeat ? () => opts.onSeat(st) : null;
   });
   seen = new Set(S.map(x => x.seat)); firstPaint = false;
@@ -391,7 +417,7 @@ function drawPanel() {
   const row = myRow();
   if (!me || (state && !row)) {
     if (me && state && !row) { me = null; store.d('cls-me'); }
-    panel.innerHTML = `<div class="card"><label class="field"><span>學號</span><input id="sid" inputmode="latin" autocomplete="off" placeholder="例如 B1234567"></label><label class="field"><span>名字（可以用暱稱，會顯示在教室裡）</span><input id="nick" maxlength="8" autocomplete="off" placeholder="例如 小明"></label><button class="btn block" id="join">簽到，入座</button><p class="msg" id="msg"></p><p class="hint">簽到後會有一個角色坐進教室。上課發問、舉手都會記錄，之後加分。</p></div>`;
+    panel.innerHTML = `<div class="card"><label class="field"><span>學號</span><input id="sid" inputmode="latin" autocomplete="off" placeholder="例如 B1234567"></label><label class="field"><span>名字（可以用暱稱，會顯示在教室裡）</span><input id="nick" maxlength="8" autocomplete="off" placeholder="例如 小明"></label><button class="btn block" id="join">簽到，入座</button><p class="msg" id="msg"></p><p class="hint">簽到後會有一個角色坐進教室。上課舉手、發問都會記錄互動次數。</p></div>`;
     document.getElementById('join').onclick = join;
     return;
   }
@@ -408,7 +434,7 @@ function drawPanel() {
   const keep = document.getElementById('ask') ? document.getElementById('ask').value : '';
   panel.dataset.mode = 'in'; panel.dataset.sig = sig;
   const handLabel = r.hand ? `✋ 舉手中・第 ${handPos} 位（再按放下）` : '✋ 舉手';
-  panel.innerHTML = `<div class="card mecard"><div class="av">${seatSVG({ nick: me.nick, seat: me.seat, hand: r.hand })}</div><div><h3>${esc(me.nick)}</h3><p>座位 ${me.seat} 號・${esc(me.sid)}</p><span class="pts">★ 加分 ${r.q} 次</span></div></div>
+  panel.innerHTML = `<div class="card mecard"><div class="av">${seatSVG({ nick: me.nick, seat: me.seat, hand: r.hand })}</div><div><h3>${esc(me.nick)}</h3><p>座位 ${me.seat} 號・${esc(me.sid)}</p><span class="pts">★ 互動 ${r.q} 次</span></div></div>
     <button class="btn block handbtn ${r.hand ? 'up' : ''}" id="hand">${handLabel}</button>
     ${myQ ? `<div class="card queue"><div class="qh">💬 你的問題排在第 <b>${qPos}</b> 位${qPos > 1 ? `，前面還有 ${qPos - 1} 個` : '，下一個就是你'}</div><div class="qt">${esc(myQ.text)}</div><p class="hint">老師回答後，才能再問下一題。</p></div>`
       : `<div class="card"><label class="field" style="margin:0"><span>想問的問題，打字送出，會出現在留言板</span><textarea id="ask" maxlength="200" placeholder="例如：做好的網站可以放到 IG 嗎？"></textarea></label><button class="btn block" id="send" style="margin-top:10px">送出問題</button><p class="msg" id="msg2"></p></div>`}`;
@@ -449,29 +475,61 @@ async function join() {
 }
 
 // ---------- teacher ----------
-let pin = sessionStorage.getItem('cls-pin') || '';
+let pin = sessionStorage.getItem('cls-pin') || '', role = '';
 function teacherGate() {
-  app.innerHTML = `<div class="gate card"><h3 style="margin-top:0">老師畫面</h3><label class="field"><span>老師密碼</span><input id="pin" type="password" inputmode="numeric"></label><button class="btn block" id="go">進入</button><p class="msg" id="msg"></p></div>`;
+  app.innerHTML = `<div class="gate card"><h3 style="margin-top:0">老師／助教登入</h3><label class="field"><span>老師或助教密碼</span><input id="pin" type="password" inputmode="numeric"></label><button class="btn block" id="go">進入</button><p class="msg" id="msg"></p></div>`;
   document.getElementById('go').onclick = async () => {
     const v = document.getElementById('pin').value.trim();
     const r = await api('checkpin', { pin: v });
-    if (r.ok) { pin = v; sessionStorage.setItem('cls-pin', v); teacherView(); } else document.getElementById('msg').textContent = '密碼不對';
+    if (r.ok) { pin = v; role = r.role; sessionStorage.setItem('cls-pin', v); teacherView(); } else document.getElementById('msg').textContent = '密碼不對';
   };
 }
 function teacherView() {
   const join = location.href.replace(/[?#].*$/, '');
-  app.innerHTML = `<header class="top"><h1>課堂簽到｜老師畫面<small>點教室裡的同學，可以加分、放下手</small></h1><div class="tools"><button class="btn alt sm" id="csv">匯出名單</button><button class="btn alt sm" id="reset">清空重來</button></div></header>
-  <div class="tea"><div id="room"></div><div class="side">
-    <div class="card qr"><div id="qr"></div><div><b>掃描簽到</b><p>${esc(join)}</p></div></div>
+  const who = role === 'ta' ? '助教' : '老師';
+  app.innerHTML = `<header class="top"><h1>課堂簽到｜${who}畫面<small>點教室裡的同學，可以 +1 互動、放下手</small></h1><div class="tools"><button class="btn alt sm" id="reset">清空重來</button><button class="btn alt sm" id="logout">登出</button></div></header>
+  <nav class="tabs"><button class="tab on" data-tab="room">🏫 教室</button><button class="tab" data-tab="rank">🏆 互動排行榜</button><button class="tab" data-tab="qa">💬 問題整理<span class="ct" id="qa-ct"></span></button></nav>
+  <section class="pane" id="pane-room"><div class="tea"><div id="room"></div><div class="side">
+    <div class="card qr"><div id="qr"></div><div><b>掃描簽到</b><p>${esc(join)}</p><p class="hint" id="cnt"></p></div></div>
     <div class="card"><h3>✋ 舉手<span class="ct" id="hc">0</span></h3><div class="list" id="hands"></div></div>
     <div class="card bd"><h3>💬 提問留言板<span class="ct" id="qc">0</span></h3><div class="scroll"><div class="board-list" id="board"></div></div></div>
-    <div class="card"><h3>★ 加分榜</h3><ul class="rank" id="rank"></ul><p class="hint" id="cnt"></p></div>
-  </div></div>`;
+  </div></div></section>
+  <section class="pane" id="pane-rank" hidden><div class="card"><div class="pane-h"><h3>🏆 互動排行榜</h3><button class="btn alt sm" id="csv">匯出名單</button></div><p class="hint">只有老師和助教看得到。舉手回答、提問被解決、老師手動 +1，都算一次互動。</p><div id="ranklist"></div></div></section>
+  <section class="pane" id="pane-qa" hidden><div class="card"><div class="pane-h"><h3>💬 這堂課的問題</h3><div class="filters"><button class="chipbtn on" data-f="all">全部</button><button class="chipbtn" data-f="open">待回答</button><button class="chipbtn" data-f="done">已解決</button><button class="btn alt sm" id="qcsv">匯出問題</button></div></div><div id="qalist"></div></div></section>`;
   try { const q = qrcode(0, 'M'); q.addData(join); q.make(); document.getElementById('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0 }); } catch (e) {}
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); document.querySelectorAll('.pane').forEach(pn => pn.hidden = pn.id !== 'pane-' + t.dataset.tab); draw(); });
+  document.querySelectorAll('.chipbtn').forEach(c => c.onclick = () => { document.querySelectorAll('.chipbtn').forEach(x => x.classList.toggle('on', x === c)); qaFilter = c.dataset.f; drawQA(true); });
   document.getElementById('csv').onclick = exportCSV;
+  document.getElementById('qcsv').onclick = exportQA;
+  document.getElementById('logout').onclick = () => { sessionStorage.removeItem('cls-pin'); pin = ''; role = ''; clearInterval(timer); teacherGate(); };
   const rb = document.getElementById('reset');
   rb.onclick = async () => { if (rb.dataset.arm) { await api('reset', { pin }); delete rb.dataset.arm; rb.textContent = '清空重來'; refresh(); toast('已清空'); } else { rb.dataset.arm = 1; rb.textContent = '確定清空？再按一次'; setTimeout(() => { delete rb.dataset.arm; rb.textContent = '清空重來'; }, 3000); } };
   poll(API_URL ? 3000 : 1500);
+}
+let qaFilter = 'all';
+function drawRank() {
+  const box = document.getElementById('ranklist'); if (!box || !state) return;
+  const S = state.students.slice().sort((a, b) => b.q - a.q || a.seat - b.seat);
+  const top = Math.max(1, ...S.map(x => x.q));
+  const sig = S.map(x => [x.sid, x.nick, x.q].join(':')).join('|');
+  if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+  let rank = 0, prev = -1;
+  box.innerHTML = S.length ? `<div class="rank-list">${S.map((x, i) => { if (x.q !== prev) { rank = i + 1; prev = x.q; } return `<div class="rk"><span class="rn ${rank <= 3 && x.q ? 'r' + rank : ''}">${rank}</span><span class="ra">${seatSVG({ nick: x.nick, seat: x.seat })}</span><span class="rw"><b>${esc(x.nick)}</b><small>${x.seat} 號・${esc(x.sid)}</small></span><span class="rb"><i style="width:${Math.round(x.q / top * 100)}%"></i></span><span class="rq">${x.q}</span></div>`; }).join('')}</div>` : '<p class="empty">還沒有人簽到</p>';
+}
+function drawQA(force) {
+  const box = document.getElementById('qalist'); if (!box || !state) return;
+  const all = state.questions.slice().sort((a, b) => a.t - b.t);
+  document.getElementById('qa-ct').textContent = all.length ? ' ' + all.length : '';
+  const list = all.filter(q => qaFilter === 'all' || q.st === qaFilter);
+  const sig = qaFilter + '|' + list.map(q => [q.id, q.st, q.reply, q.by].join(':')).join('|');
+  if (!force && box.dataset.sig === sig) return; box.dataset.sig = sig;
+  box.innerHTML = list.length ? list.map((q, i) => `<div class="qa"><div class="h"><span class="qn">${i + 1}</span>${esc(q.nick || '同學')}<small>${q.seat ? q.seat + ' 號・' : ''}${esc(q.sid || '')}・${clock(q.t)}</small><span class="chip ${q.st}">${q.st === 'open' ? '待回答' : '已解決'}</span></div><div class="tx">${esc(q.text)}</div>${q.reply ? `<div class="reply"><b>${q.by === 'ta' ? '助教' : '老師'}回覆</b>${esc(q.reply)}</div>` : ''}</div>`).join('') : '<p class="empty">這裡還沒有問題</p>';
+}
+function clock(t) { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function exportQA() {
+  const rows = [['編號', '學號', '名字', '問題', '時間', '狀態', '回覆', '回覆者']].concat(state.questions.slice().sort((a, b) => a.t - b.t).map((q, i) => [i + 1, q.sid || '', q.nick, q.text, clock(q.t), q.st === 'open' ? '待回答' : '已解決', q.reply || '', q.by === 'ta' ? '助教' : q.by ? '老師' : '']));
+  const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '課堂提問整理.csv'; a.click();
 }
 function drawSide() {
   const S = state.students;
@@ -479,8 +537,6 @@ function drawSide() {
   document.getElementById('hc').textContent = hands.length;
   document.getElementById('hands').innerHTML = hands.length ? hands.map(x => `<div class="item"><div class="h">${esc(x.nick)}<small>${x.seat} 號・${ago(x.hand)}</small></div><div class="acts"><button class="btn sm" data-a="award-lower" data-s="${esc(x.sid)}">回答了 +1</button><button class="btn alt sm" data-a="lower" data-s="${esc(x.sid)}">放下</button></div></div>`).join('') : '<p class="empty">目前沒有人舉手</p>';
   drawBoard(true);
-  const rank = S.filter(x => x.q).sort((a, b) => b.q - a.q);
-  document.getElementById('rank').innerHTML = rank.length ? rank.map(x => `<li><span>${esc(x.nick)}</span><b>★ ${x.q}</b></li>`).join('') : '<li class="empty">還沒有人加分</li>';
   document.getElementById('cnt').textContent = `已簽到 ${S.length} 人`;
   document.querySelectorAll('.side [data-a]').forEach(b => b.onclick = async () => {
     b.disabled = true;
@@ -492,7 +548,7 @@ function drawSide() {
 }
 function seatPop(st) {
   const pop = document.getElementById('pop'), c = document.getElementById('popc');
-  c.innerHTML = `<h3>${esc(st.nick)}</h3><p class="sub">${st.seat} 號・${esc(st.sid)}・★ ${st.q}</p><div class="row"><button class="btn" data-x="1">+1 加分</button><button class="btn alt" data-x="-1">−1</button><button class="btn alt" data-x="lower">放下手</button><button class="btn warn" data-x="kick">移出座位</button></div><button class="btn alt block" data-x="close" style="margin-top:8px">關閉</button>`;
+  c.innerHTML = `<h3>${esc(st.nick)}</h3><p class="sub">${st.seat} 號・${esc(st.sid)}・★ ${st.q}</p><div class="row"><button class="btn" data-x="1">+1 互動</button><button class="btn alt" data-x="-1">−1</button><button class="btn alt" data-x="lower">放下手</button><button class="btn warn" data-x="kick">移出座位</button></div><button class="btn alt block" data-x="close" style="margin-top:8px">關閉</button>`;
   pop.classList.add('on');
   c.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => {
     const x = b.dataset.x;
@@ -505,9 +561,9 @@ function seatPop(st) {
 document.getElementById('pop').onclick = e => { if (e.target.id === 'pop') e.currentTarget.classList.remove('on'); };
 function ago(t) { const s = Math.max(0, Math.round(((state && state.now) || Date.now()) - t) / 1000 | 0); return s < 60 ? s + ' 秒前' : Math.floor(s / 60) + ' 分鐘前'; }
 function exportCSV() {
-  const rows = [['學號', '名字', '座位', '加分次數']].concat(state.students.sort((a, b) => a.seat - b.seat).map(x => [x.sid, x.nick, x.seat, x.q]));
+  const rows = [['學號', '名字', '座位', '互動次數']].concat(state.students.slice().sort((a, b) => b.q - a.q || a.seat - b.seat).map(x => [x.sid, x.nick, x.seat, x.q]));
   const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '課堂加分名單.csv'; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '課堂互動名單.csv'; a.click();
 }
 
 
@@ -522,7 +578,7 @@ function drawBoard(teacher) {
   [...box.children].forEach(el => { if (!want.includes(el.id)) el.remove(); });
   qs.forEach((q, i) => {
     let el = document.getElementById('q' + q.id);
-    const sig = [q.st, q.reply, q.nick, q.text].join('|');
+    const sig = [q.st, q.reply, q.by, q.nick, q.text].join('|');
     if (!el) { el = document.createElement('div'); el.id = 'q' + q.id; }
     const busy = el.querySelector('textarea') && (el.querySelector('textarea') === document.activeElement || el.querySelector('textarea').value.trim());
     if (el.dataset.sig !== sig && !busy) {
@@ -531,7 +587,7 @@ function drawBoard(teacher) {
       el.className = 'post' + (mine ? ' mine' : '');
       el.innerHTML = `<div class="h">${esc(q.nick || '同學')}<small>${q.seat ? q.seat + ' 號・' : ''}${ago(q.t)}</small><span class="chip ${q.st}">${q.st === 'open' ? '待回答' : '已解決'}</span></div>
         <div class="tx">${esc(q.text)}</div>
-        ${q.reply ? `<div class="reply"><b>老師回覆</b>${esc(q.reply)}</div>` : ''}
+        ${q.reply ? `<div class="reply"><b>${q.by === 'ta' ? '助教' : '老師'}回覆</b>${esc(q.reply)}</div>` : ''}
         ${teacher ? (q.st === 'open'
           ? `<textarea placeholder="回覆或解決方案（選填）"></textarea><div class="acts"><button class="btn sm" data-r="1">已解決 +1</button><button class="btn alt sm" data-r="0">已解決</button><button class="btn alt sm" data-r="skip">刪除</button></div>`
           : `<div class="acts"><button class="btn alt sm" data-r="edit">${q.reply ? '修改回覆' : '補充回覆'}</button></div>`) : ''}`;
@@ -558,7 +614,7 @@ function drawBoard(teacher) {
 // ---------- loop ----------
 function draw() {
   const room = document.getElementById('room'); if (!room || !state) return;
-  if (isTeacher) { renderRoom(room, { big: true, onSeat: seatPop }); drawSide(); }
+  if (isTeacher) { renderRoom(room, { big: true, onSeat: seatPop }); drawSide(); drawRank(); drawQA(); }
   else { renderRoom(room, { mySeat: me ? me.seat : 0 }); drawPanel(); drawBoard(false); }
 }
 async function refresh() {
@@ -569,7 +625,7 @@ function poll(ms) { clearInterval(timer); const lr = +(store.g('cls-lr') || 0), 
 window.addEventListener('storage', e => { if (!API_URL && e.key === 'cls-demo') refresh(); });
 
 if (!API_URL) document.getElementById('demo').hidden = false;
-if (isTeacher) { pin ? api('checkpin', { pin }).then(r => r.ok ? teacherView() : teacherGate()) : teacherGate(); }
+if (isTeacher) { pin ? api('checkpin', { pin }).then(r => { if (r.ok) { role = r.role; teacherView(); } else teacherGate(); }).catch(teacherGate) : teacherGate(); }
 else studentView();
 </script>
 </body>
