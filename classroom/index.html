@@ -193,7 +193,7 @@ function core(db, p, now, PIN) {
     var seat = S[sid] ? S[sid].seat : 0;
     if (!seat) { for (var i = 1; i <= MAXSEAT; i++) if (!bySeat(i)) { seat = i; break; } }
     if (!seat) return { ok: false, msg: '座位滿了，請舉手找老師' };
-    var token = S[sid] ? S[sid].token : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    var token = S[sid] ? S[sid].token : (/^[a-z0-9]{16,48}$/.test(String(p.token || '')) ? String(p.token) : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
     S[sid] = { nick: nick, seat: seat, token: token, t: S[sid] ? S[sid].t : now, hand: S[sid] ? S[sid].hand : 0, q: S[sid] ? S[sid].q : 0 };
     return { ok: true, token: token, sid: sid, seat: seat };
   }
@@ -204,8 +204,9 @@ function core(db, p, now, PIN) {
   if (a === 'ask') {
     var me2 = auth(); if (!me2) return { ok: false, msg: '請重新簽到' };
     var text = String(p.text || '').trim().slice(0, 200);
+    if (p.cid && db.questions.some(function (q) { return q.cid === p.cid; })) return { ok: true };
     if (!text) return { ok: false, msg: '請先寫下你的問題' };
-    db.questions.push({ id: ++db.seq, sid: String(p.sid).toUpperCase(), nick: me2.nick, text: text, t: now, st: 'open' });
+    db.questions.push({ id: ++db.seq, sid: String(p.sid).toUpperCase(), nick: me2.nick, text: text, t: now, st: 'open', cid: p.cid ? String(p.cid).slice(0, 40) : '' });
     if (db.questions.length > 300) db.questions = db.questions.slice(-300);
     return { ok: true };
   }
@@ -244,8 +245,18 @@ async function api(action, data = {}) {
     if (JSON.stringify(db) !== before) store.s('cls-demo', JSON.stringify(db));
     return JSON.parse(JSON.stringify(r));
   }
-  const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(p) });
-  return res.json();
+  const SAFE = ['state', 'checkpin', 'join', 'hand', 'lower', 'resolve', 'kick', 'reset', 'ask'];
+  const tries = SAFE.includes(action) ? 4 : 1;
+  let last;
+  for (let i = 0; i < tries; i++) {
+    try {
+      const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(p) });
+      const j = await res.json();
+      if (j && j.busy && i < tries - 1) { await new Promise(r => setTimeout(r, 700 * (i + 1) + Math.random() * 600)); continue; }
+      return j;
+    } catch (e) { last = e; if (i < tries - 1) await new Promise(r => setTimeout(r, 700 * (i + 1) + Math.random() * 600)); }
+  }
+  throw last || new Error('network');
 }
 
 // ---------- characters ----------
@@ -360,7 +371,7 @@ function renderRoom(container, opts = {}) {
 let me = null; try { me = JSON.parse(store.g('cls-me') || 'null') } catch (e) {}
 function studentView() {
   app.innerHTML = `<header class="top"><h1>課堂簽到<small>樹德 AI 分享課</small></h1></header><div class="stu"><div class="left"><div id="panel"></div><div class="card bd"><h3>💬 提問留言板<span class="ct" id="qc">0</span></h3><div class="scroll"><div class="board-list" id="board"></div></div></div></div><div id="room"></div></div>`;
-  drawPanel(); poll(5000);
+  drawPanel(); poll(API_URL ? 6000 : 1500);
 }
 function myRow() { return state && me ? state.students.find(x => x.seat === me.seat && x.nick === me.nick) : null; }
 function drawPanel() {
@@ -380,10 +391,12 @@ function drawPanel() {
     <button class="btn block handbtn ${r.hand ? 'up' : ''}" id="hand">${r.hand ? '✋ 手舉著中・再按一下放下' : '✋ 舉手'}</button>
     <div class="card"><label class="field" style="margin:0"><span>想問的問題，打字送出，會出現在留言板</span><textarea id="ask" maxlength="200" placeholder="例如：做好的網站可以放到 IG 嗎？"></textarea></label><button class="btn block" id="send" style="margin-top:10px">送出問題</button><p class="msg" id="msg2"></p></div>`;
   document.getElementById('ask').value = keep;
-  document.getElementById('hand').onclick = async () => { const r2 = await api('hand', { sid: me.sid, token: me.token, up: !r.hand }); if (!r2.ok) toast(r2.msg); await refresh(); };
+  document.getElementById('hand').onclick = async () => { const hb = document.getElementById('hand'); hb.disabled = true; hb.style.opacity = '.7'; try { const r2 = await api('hand', { sid: me.sid, token: me.token, up: !r.hand }); if (!r2.ok) toast(r2.msg); } catch (e) { toast('連線失敗，請再按一次'); } hb.disabled = false; hb.style.opacity = ''; delete document.getElementById('panel').dataset.hand; await refresh(); };
   document.getElementById('send').onclick = async () => {
     const t = document.getElementById('ask').value.trim(); if (!t) return;
-    const r2 = await api('ask', { sid: me.sid, token: me.token, text: t });
+    const sb = document.getElementById('send'); sb.disabled = true; sb.textContent = '送出中…';
+    let r2; try { r2 = await api('ask', { sid: me.sid, token: me.token, text: t, cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) }); } catch (e) { r2 = { ok: false, msg: '連線失敗，請再按一次' }; }
+    sb.disabled = false; sb.textContent = '送出問題';
     if (r2.ok) { document.getElementById('ask').value = ''; toast('問題送出了，老師會看到'); refresh(); } else document.getElementById('msg2').textContent = r2.msg;
   };
 }
@@ -391,7 +404,9 @@ async function join() {
   const sid = document.getElementById('sid').value.trim(), nick = document.getElementById('nick').value.trim();
   const b = document.getElementById('join'); b.disabled = true; b.textContent = '入座中…';
   try {
-    const r = await api('join', { sid, nick, token: me && me.token });
+    let tk = (me && me.token) || store.g('cls-tk');
+    if (!tk) { tk = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join(''); store.s('cls-tk', tk); }
+    const r = await api('join', { sid, nick, token: tk });
     if (!r.ok) { document.getElementById('msg').textContent = r.msg; return; }
     me = { sid: r.sid, token: r.token, nick, seat: r.seat }; store.s('cls-me', JSON.stringify(me));
     await refresh(); toast('歡迎入座！你坐在 ' + r.seat + ' 號');
@@ -422,7 +437,7 @@ function teacherView() {
   document.getElementById('csv').onclick = exportCSV;
   const rb = document.getElementById('reset');
   rb.onclick = async () => { if (rb.dataset.arm) { await api('reset', { pin }); delete rb.dataset.arm; rb.textContent = '清空重來'; refresh(); toast('已清空'); } else { rb.dataset.arm = 1; rb.textContent = '確定清空？再按一次'; setTimeout(() => { delete rb.dataset.arm; rb.textContent = '清空重來'; }, 3000); } };
-  poll(2500);
+  poll(API_URL ? 3000 : 1500);
 }
 function drawSide() {
   const S = state.students;
