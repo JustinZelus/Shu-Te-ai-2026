@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>社群小編工具箱</title>
+<meta name="claude:search" content="三個社群小編用的小工具：內容日曆、一文多用對照表、留言回覆範本庫。可以切換手搖飲店、房仲、活動主辦、電商賣場四種範例情境，在月曆上排貼文、比較 IG、Threads、FB、YT Shorts 四種寫法、一鍵複製回覆範本。頁面以分頁切換，每個工具都可以一鍵複製文字。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16141f);--ink:light-dark(#1d1a2b,#f1eef8);--mute:light-dark(#6b6780,#a9a4bd);--line:light-dark(#e6e3ee,#2f2b3d);--soft:light-dark(#f6f4fa,#201d2c);--coral:#f2533b;--coralInk:#fff;--mint:#1fae87;--amber:#e0a000;--ig:#e1306c;--th:light-dark(#1d1a2b,#e9e6f2);--fb:#1877f2;--yt:#ff2a2a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.btn{white-space:nowrap;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:500}
+.btn.pri{background:var(--coral);border-color:var(--coral);color:var(--coralInk)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--coral);color:#fff}
+header .wrap{padding-top:28px;padding-bottom:0}
+header h1{margin:0;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900}
+header p{margin:8px 0 20px;opacity:.92;max-width:62ch}
+nav.tabs{display:flex;gap:4px;overflow-x:auto}
+nav.tabs a{flex:none;color:#fff;text-decoration:none;padding:12px 18px;border-radius:12px 12px 0 0;font-weight:700;min-height:44px}
+nav.tabs a[aria-current=true]{background:var(--bg);color:var(--ink)}
+</style>
+<header>
+  <div class="wrap">
+    <h1>社群小編工具箱</h1>
+    <p>社群小編每天會用到的三個小工具：排程、一文多用、留言回覆。</p>
+    <nav class="tabs" aria-label="工具">
+      <a href="#calendar" data-t="calendar">內容日曆</a>
+      <a href="#multi" data-t="multi">一文多用</a>
+      <a href="#replies" data-t="replies">留言回覆</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding:24px 0 48px}
+.panel{display:none}
+.panel.on{display:block}
+@media(max-width:900px){.panel.on{grid-template-columns:minmax(0,1fr)}}
+.sample{font-size:13px;color:var(--mute);margin:0 0 12px}
+aside.side{background:var(--soft);border-radius:16px;padding:20px;position:sticky;top:16px}
+aside.side h3{margin:0 0 6px;font-size:17px}
+aside.side .effect{margin:0 0 16px;font-size:15px}
+aside.side pre{white-space:pre-wrap;background:var(--bg);border:1px dashed var(--mint);border-radius:10px;padding:12px;font:14px/1.6 "Noto Sans TC",sans-serif;margin:0 0 10px}
+aside.side .lab{font-size:13px;color:var(--mint);font-weight:700;margin:0 0 6px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:13px;font-weight:700;color:#fff}
+.chip.IG{background:var(--ig)}.chip.Threads{background:var(--th);color:var(--bg)}.chip.FB{background:var(--fb)}.chip.YT{background:var(--yt)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+</style>
+<main class="wrap">
+<style>
+.scn{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 20px;padding:12px 14px;background:var(--soft);border-radius:14px}
+.scn b{font-size:15px;margin-inline-end:4px}
+.scn button{min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:15px}
+.scn button[aria-pressed=true]{background:var(--coral);border-color:var(--coral);color:#fff;font-weight:700}
+.scn p{flex-basis:100%;margin:2px 0 0;font-size:14px;color:var(--mute)}
+</style>
+<div class="scn" id="scn"></div>
+
+<style>
+.calbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}
+.calbar h2{margin:0;font-size:26px;line-height:1.1;flex:1}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--soft);border-radius:12px;padding:10px 14px}
+.stat b{display:block;font-size:28px;line-height:1.1}
+.stat span{font-size:13px;color:var(--mute)}
+.pbars{display:grid;gap:4px;margin-top:4px}
+.pbar{display:grid;grid-template-columns:64px minmax(0,1fr) 24px;gap:6px;align-items:center;font-size:12px}
+.pbar i{display:block;height:8px;border-radius:4px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{font-size:13px;color:var(--mute);text-align:center;padding:4px 0}
+.day{min-height:92px;border:1px solid var(--line);border-radius:10px;padding:6px;text-align:start;background:var(--bg);display:flex;flex-direction:column;gap:3px}
+.day.empty{border:0;background:transparent}
+.day.sel{border-color:var(--coral);box-shadow:0 0 0 2px var(--coral) inset}
+.day.today .dn{background:var(--coral);color:#fff;border-radius:999px;padding:0 6px}
+.dn{font-size:13px;font-weight:700;align-self:flex-start}
+.post{font-size:12px;line-height:1.35;padding:2px 5px;border-radius:5px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.post.done{opacity:.45;text-decoration:line-through}
+@media(max-width:600px){.day{min-height:60px}.post{font-size:0;height:6px;padding:0}}
+.editor{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:16px}
+.editor h3{margin:0 0 10px;font-size:18px}
+.erow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.erow:first-of-type{border-top:0}
+.erow .t{flex:1 1 180px}
+.erow label{display:flex;gap:6px;align-items:center;min-height:44px}
+.erow input[type=checkbox]{width:20px;height:20px}
+.add{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.add input,.add select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:16px}
+.add input{flex:1 1 200px}
+</style>
+<section class="panel" id="p-calendar">
+  <div>
+    <p class="sample">這就是一般的行事曆，用 Google 行事曆、iPhone 行事曆也可以。這裡只寫短主題，完整文案在「一文多用」。範例：虛構品牌「<span class="bn"></span>」；資料只存在你這台瀏覽器。</p>
+    <div class="calbar">
+      <button class="btn" id="prevM" aria-label="上個月">‹</button>
+      <h2 id="mTitle"></h2>
+      <button class="btn" id="nextM" aria-label="下個月">›</button>
+      <button class="btn" id="resetCal">重設範例</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="sTotal">0</b><span>本月貼文</span></div>
+      <div class="stat"><b id="sDone">0</b><span>已發布</span></div>
+      <div class="stat"><span>各平台</span><div class="pbars" id="sPlat"></div></div>
+    </div>
+    <div class="grid" id="cal"></div>
+    <div class="editor" id="editor"></div>
+  </div>
+</section>
+
+<style>
+.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:18px 0;border-top:1px solid var(--line)}
+.step:first-of-type{border-top:0;padding-top:4px}
+.sn{width:44px;height:44px;border-radius:50%;background:var(--coral);color:#fff;display:grid;place-items:center;font-size:20px;font-weight:900}
+.step h3{margin:6px 0 2px;font-size:20px;line-height:1.3}
+.hint{margin:0 0 10px;color:var(--mute);font-size:15px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:600px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+.fgrid label{display:grid;gap:4px;font-weight:700;font-size:15px}
+.fgrid input,#mPaste{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:16px;font-weight:400}
+#mPrompt{white-space:pre-wrap;background:var(--soft);border:1px dashed var(--mint);border-radius:10px;padding:12px;font:15px/1.7 "Noto Sans TC",sans-serif;margin:0 0 10px}
+#mPaste{width:100%;min-height:140px;resize:vertical;line-height:1.6}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#mMsg{margin-top:8px;font-weight:700}
+.src{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--soft);margin-bottom:8px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:560px){.cols{grid-template-columns:minmax(0,1fr)}}
+.col{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.col .spec{font-size:13px;color:var(--mute);margin:0}
+.col textarea{width:100%;min-height:200px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--soft);font-size:15px;line-height:1.6;resize:vertical}
+.col .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+.lens{margin-top:18px}
+.lens h3{margin:0 0 8px;font-size:17px}
+.lrow{display:grid;grid-template-columns:80px minmax(0,1fr) 56px;gap:8px;align-items:center;font-size:14px;margin-bottom:6px}
+.lrow i{display:block;height:14px;border-radius:7px;transition:width .3s}
+aside.side ol{margin:0 0 16px;padding-inline-start:20px;font-size:15px}
+aside.side li{margin-bottom:6px}
+</style>
+<section class="panel" id="p-multi">
+  <div>
+    <p class="sample">範例：虛構品牌「<span class="bn"></span>」。照 1 → 4 做：填資料、把提示詞給 ChatGPT、把回答貼回來、比較四個版本。</p>
+    <div class="step"><b class="sn">1</b><div>
+      <h3>填空格</h3>
+      <p class="hint">不用寫文案，只要填資料。已經先放了範例，可以直接改成你的店。AI 只會用你給它的資料，沒填地點，文案裡就不會有地點。</p>
+      <div class="fgrid">
+        <label>店名或品牌<input id="fBrand"></label>
+        <label>要宣傳什麼<input id="fOffer"></label>
+        <label>時間<input id="fDate"></label>
+        <label>寫給誰看<input id="fWho"></label>
+        <label>地點或連結（選填）<input id="fPlace" placeholder="例如：樹德科大旁、蝦皮賣場連結"></label>
+      </div>
+    </div></div>
+    <div class="step"><b class="sn">2</b><div>
+      <h3>複製提示詞，貼到 ChatGPT</h3>
+      <p class="hint">提示詞已經依照你填的內容寫好了。按「複製提示詞」，到 ChatGPT 貼上、送出。</p>
+      <pre id="mPrompt"></pre>
+      <button class="btn pri" id="mCopyP">複製提示詞</button>
+    </div></div>
+    <div class="step"><b class="sn">3</b><div>
+      <h3>把 ChatGPT 的回答，整段貼回來</h3>
+      <p class="hint">不用自己分段。整段貼上，按「分成四欄」就好。</p>
+      <textarea id="mPaste" placeholder="把 ChatGPT 的整段回答貼在這裡" aria-label="ChatGPT 的回答"></textarea>
+      <div class="row"><button class="btn pri" id="mSplit">分成四欄</button><button class="btn" id="mDemo">沒有 ChatGPT？直接看範例</button></div>
+      <p class="hint" id="mMsg"></p>
+    </div></div>
+    <div class="step"><b class="sn">4</b><div>
+      <h3>比較四個版本，挑一個複製去發</h3>
+      <p class="hint">看看：哪一版最短？哪一版有 hashtag？哪一版像在聊天？挑一版按「複製」，到 IG 或 Threads 貼上。</p>
+      <span class="src" id="mSrc"></span>
+      <div class="cols" id="cols"></div>
+      <div class="lens"><h3>四個版本的長度</h3><div id="lens"></div></div>
+    </div></div>
+  </div>
+</section>
+
+<style>
+.rtop{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.rtop input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:16px;flex:1 1 200px}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.cats button{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:700px){.rlist{grid-template-columns:minmax(0,1fr)}}
+.rc{border:1px solid var(--line);border-radius:14px;padding:14px;text-align:start;background:var(--bg);display:grid;gap:6px;min-height:44px}
+.rc:hover{border-color:var(--coral)}
+.rc small{color:var(--mute);font-size:12px;font-weight:700}
+.rc span{font-size:15px}
+.rc em{font-style:normal;font-size:12px;color:var(--coral);font-weight:700}
+.radd{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+.radd select,.radd input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:16px}
+.radd input{flex:1 1 240px}
+</style>
+<section class="panel" id="p-replies">
+  <div>
+    <p class="sample">範例回覆：虛構品牌「<span class="bn"></span>」。點卡片就會複製；輸入留言者名字會自動帶入。</p>
+    <div class="rtop">
+      <input id="rName" placeholder="留言者名字（例如：小美）" aria-label="留言者名字">
+      <input id="rSearch" placeholder="搜尋回覆內容" aria-label="搜尋">
+    </div>
+    <div class="cats" id="cats"></div>
+    <div class="rlist" id="rlist"></div>
+    <div class="radd">
+      <select id="rCat" aria-label="分類"></select>
+      <input id="rText" placeholder="新增你自己的回覆範本，名字的位置寫 {名字}" aria-label="新回覆">
+      <button class="btn pri" id="rAdd">新增</button>
+    </div>
+  </div>
+</section>
+
+
+
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const SCN = {
+drink: {
+  form: ['浪花茶室','全品項第二杯半價（憑學生證）','12/16–12/27','附近的大學生','樹德科大旁'],
+  label: '手搖飲店', brand: '浪花茶室', role: '連鎖手搖飲的社群小編：宣傳期末考週優惠。',
+  topic: '期末考週，全品項第二杯半價',
+  cal: [[2,'新品預告：冬季黑糖薑母奶','IG',1],[3,'今天喝什麼？投票','Threads',1],[5,'期末考週第二杯半價','FB',1],[6,'店員推薦隱藏喝法','YT',0],[9,'珍珠現煮過程','IG',0],[10,'考試加油留言抽獎','Threads',0],[13,'顧客打卡精選','IG',0],[16,'冬至限定湯圓鮮奶','FB',0],[17,'一日店長幕後','YT',0],[20,'聖誕交換禮物飲品組','IG',0],[23,'年末感謝回顧','Threads',0],[27,'跨年營業時間公告','FB',0]],
+  multi: [
+'考試週，先喝一杯再上戰場 🧋📚\n\n浪花茶室期末應援\n全品項第二杯半價\n12/16–12/27，憑學生證即可\n\n找讀書夥伴一起來，一人一杯剛剛好 ✨\n留言 tag 你的讀書搭子 👇\n\n#浪花茶室 #期末考 #第二杯半價 #燕巢美食 #讀書日常',
+'期末考週到底都喝什麼撐過去的？\n\n我們先說：12/16 到 12/27，浪花茶室全品項第二杯半價，帶學生證就好。\n\n留言跟我們說你的考試續命飲料，被選中的我們請 🧋',
+'期末考週，第二杯半價！\n\n12/16–12/27 憑學生證，浪花茶室全品項第二杯半價。少糖台灣茶，讀書不怕膩。\n\n📍 樹德科大旁\n👉 點「導航」立即出發',
+'【0–3 秒】畫面：桌上一疊課本，手推過來一杯飲料\n旁白：期末考，先喝這杯。\n【3–15 秒】畫面：現搖手搖杯、珍珠倒入\n旁白：浪花茶室期末應援，全品項第二杯半價！\n【15–25 秒】畫面：兩個同學乾杯\n旁白：12/16 到 12/27，帶學生證就有。\n【25–30 秒】字卡：浪花茶室｜樹德科大旁\n旁白：找你的讀書搭子，一起來！'],
+  cats: ['詢問價格','營業時間','客訴','稱讚','合作邀約','抽獎'],
+  replies: [
+    ['詢問價格','{名字}你好！中杯 45 元起、大杯 55 元起，完整菜單在置頂貼文喔 🧋'],
+    ['詢問價格','{名字}嗨～期末考週全品項第二杯半價，揪朋友一起最划算！'],
+    ['營業時間','{名字}你好，我們每天 10:00–21:00 營業，週一公休喔！'],
+    ['營業時間','{名字}嗨！跨年當天會營業到 23:00，等你來 🎉'],
+    ['客訴','{名字}非常抱歉讓你有不好的體驗 🙏 方便私訊我們訂單時間和門市嗎？我們會盡快處理。'],
+    ['客訴','{名字}抱歉讓你久等了！尖峰時段人手不足，我們正在調整排班，下次一定更快。'],
+    ['稱讚','謝謝{名字}的喜歡 🥹 我們會繼續把每一杯做好！'],
+    ['稱讚','{名字}的照片好美！可以分享到我們的限時動態嗎？'],
+    ['合作邀約','{名字}你好，謝謝合作邀請！麻煩把提案寄到我們的信箱，負責同事會回覆你。'],
+    ['合作邀約','謝謝{名字}的邀約！方便先私訊你的帳號介紹和合作想法嗎？'],
+    ['抽獎','{名字}已收到你的留言！記得完成追蹤和分享，12/27 公布得獎名單 🎁'],
+    ['抽獎','{名字}恭喜中獎 🎉 請在 3 天內私訊我們姓名和領取門市！']]
+},
+house: {
+  form: ['好室不動產 楠梓店','楠梓捷運旁兩房車位，總價 980 萬，週末開放看屋','12/20–12/21','第一次買房的小家庭','高雄楠梓，私訊預約看屋'],
+  label: '房仲', brand: '好室不動產', role: '房仲店頭的社群小編：推一間物件，邀請週末看屋。',
+  topic: '楠梓捷運旁兩房車位，週末開放看屋',
+  cal: [[2,'本週精選物件：楠梓兩房','IG',1],[4,'首購族常見問題 Q&A','Threads',1],[6,'週末看屋活動廣告','FB',1],[8,'物件開箱 Shorts','YT',0],[11,'成交感謝：恭喜新屋主','IG',0],[13,'買房預算怎麼抓？','Threads',0],[16,'房貸試算懶人包','FB',0],[18,'楠梓生活圈散步','YT',0],[20,'週末看屋現場','IG',0],[23,'聖誕送暖活動','FB',0],[27,'年終成交回顧','Threads',0],[30,'新年度委託優惠','IG',0]],
+  multi: [
+'下班走路 5 分鐘就到捷運站，是什麼感覺？🚇\n\n📍 楠梓｜捷運站步行 5 分鐘\n🏠 2 房 2 廳、平面車位、屋齡 8 年\n💰 總價 980 萬\n\n12/20（六）12/21（日）開放看屋\n私訊預約，現場送暖暖包 🔥\n\n好室不動產經紀有限公司｜楠梓店\n#高雄買房 #楠梓 #首購 #捷運宅 #好室不動產',
+'第一次買房，你最在意的是什麼？\n通勤、房價、還是車位？\n\n這間楠梓兩房剛好三個都有：捷運站走路 5 分鐘、總價 980 萬、附平面車位。\n這週末開放看屋，想看的留言，我們私訊你時間 🙌',
+'楠梓捷運旁兩房＋車位，總價 980 萬！\n\n捷運站步行 5 分鐘，屋齡 8 年，首購小家庭剛剛好。\n📅 12/20–12/21 週末開放看屋\n👉 點「傳送訊息」預約看屋時段\n\n好室不動產經紀有限公司 楠梓店',
+'【0–3 秒】畫面：從捷運站出口快走，畫面角落計時\n旁白：從捷運站走到家，只要 5 分鐘。\n【3–15 秒】畫面：客廳、主臥、廚房快速帶過\n旁白：楠梓兩房兩廳，屋齡 8 年，採光很好。\n【15–25 秒】畫面：地下室平面車位\n旁白：還有平面車位，總價 980 萬。\n【25–30 秒】字卡：12/20–12/21 開放看屋｜好室不動產 楠梓店\n旁白：這週末來看，私訊預約！'],
+  cats: ['詢問價格','看屋預約','屋況詢問','客訴','委託賣屋','稱讚'],
+  replies: [
+    ['詢問價格','{名字}您好！這間總價 980 萬，含平面車位，詳細坪數和管理費已私訊給您 😊'],
+    ['詢問價格','謝謝{名字}詢問！價格細節我們私訊跟您說明，電話請不要留在公開留言喔。'],
+    ['看屋預約','{名字}您好，週末 10:00–18:00 都可以看屋，請私訊您方便的時段，我們幫您保留！'],
+    ['看屋預約','{名字}收到！已私訊您看屋地址和停車方式，當天見 🏠'],
+    ['屋況詢問','{名字}您好，看屋時可以現場確認屋況，我們也會提供完整的屋況說明書。'],
+    ['屋況詢問','謝謝{名字}，學區和生活機能的資料已整理好私訊給您！'],
+    ['客訴','{名字}非常抱歉造成困擾 🙏 方便私訊您的經過嗎？店長會親自跟您聯繫。'],
+    ['客訴','{名字}抱歉讓您久等，已轉給負責的經紀人，今天內一定回覆您。'],
+    ['委託賣屋','{名字}您好，謝謝信任！我們提供免費估價，請私訊您房子的區域和坪數。'],
+    ['委託賣屋','{名字}您好，委託流程和服務費說明已私訊給您，有任何問題都可以問我們。'],
+    ['稱讚','謝謝{名字}的肯定 🥹 祝您入住順利，有任何需要隨時找我們！'],
+    ['稱讚','{名字}恭喜成家 🎉 可以分享您的入厝照到我們的限時動態嗎？']]
+},
+event: {
+  form: ['港邊冬日市集','50 攤手作和甜點，免費入場，打卡送熱可可','12/27–12/28','想找週末去處的年輕人','高雄港邊廣場'],
+  label: '活動主辦', brand: '港邊冬日市集', role: '活動公司的社群小編：替週末市集宣傳、拉人潮。',
+  topic: '港邊冬日市集 12/27–12/28，免費入場',
+  cal: [[1,'市集正式公告','IG',1],[3,'攤商報名開放','FB',1],[5,'你最想逛哪種攤位？','Threads',1],[8,'攤商介紹：手作皮件','IG',0],[10,'去年市集精華','YT',0],[12,'攤商介紹：甜點','IG',0],[15,'交通停車懶人包','FB',0],[18,'樂團陣容公布','Threads',0],[20,'市集地圖','IG',0],[24,'倒數 3 天廣告','FB',0],[27,'市集第一天現場','IG',0],[29,'感謝回顧＋抽獎公布','Threads',0]],
+  multi: [
+'這個週末，去港邊逛市集吧 🎄\n\n港邊冬日市集\n📅 12/27（六）– 12/28（日）13:00–21:00\n📍 高雄港邊廣場\n🎁 50 攤手作、甜點、選物｜免費入場\n\n現場 IG 打卡，送熱可可一杯 ☕\n留言 tag 你要一起去的人 👇\n\n#港邊冬日市集 #高雄市集 #週末去哪 #聖誕市集 #高雄景點',
+'年底最後一個週末還沒有計畫的舉手 🙋\n\n我們在港邊辦了冬日市集，50 攤手作和甜點，晚上還有樂團。\n免費入場，打卡送熱可可。\n\n你最想逛哪種攤位？留言告訴我們 👀',
+'年末最後一個週末，港邊冬日市集免費入場！\n\n50 攤手作、甜點、選物，晚上還有現場樂團。\n📅 12/27–12/28 13:00–21:00\n📍 高雄港邊廣場\n👉 點「有興趣」，活動前一天提醒你',
+'【0–3 秒】畫面：夜晚燈串一盞盞亮起\n旁白：高雄最好拍的市集，回來了。\n【3–15 秒】畫面：手作攤、甜點、熱可可特寫\n旁白：50 攤手作和甜點，還有現場樂團。\n【15–25 秒】畫面：朋友舉杯合照\n旁白：12/27、12/28，免費入場，打卡送熱可可。\n【25–30 秒】字卡：港邊冬日市集｜高雄港邊廣場\n旁白：揪朋友，港邊見！'],
+  cats: ['活動資訊','交通停車','攤位報名','客訴','稱讚','抽獎'],
+  replies: [
+    ['活動資訊','{名字}你好！市集時間是 12/27–12/28 13:00–21:00，免費入場喔 🎄'],
+    ['活動資訊','{名字}嗨～下雨也會照常舉辦，主要攤位都有帳篷，記得帶傘就好！'],
+    ['交通停車','{名字}你好，最近的捷運站步行約 8 分鐘，現場車位有限，建議搭大眾運輸 🚇'],
+    ['交通停車','{名字}嗨～機車停車場在廣場北側，交通管制資訊已放在置頂貼文！'],
+    ['攤位報名','{名字}謝謝你的興趣！這次攤位已額滿，下一檔報名資訊會在 1 月公布，記得追蹤我們。'],
+    ['攤位報名','{名字}您好，攤商報名表和收費說明已私訊給你～'],
+    ['客訴','{名字}非常抱歉讓你排隊排那麼久 🙏 明天會增加熱可可發放點，謝謝你告訴我們。'],
+    ['客訴','{名字}抱歉造成困擾，方便私訊我們發生的攤位和時間嗎？我們會盡快了解處理。'],
+    ['稱讚','謝謝{名字}來玩 🥹 你的照片好有氣氛，可以分享到我們的限時動態嗎？'],
+    ['稱讚','{名字}謝謝喜歡！明年冬天我們一定再回來 🎄'],
+    ['抽獎','{名字}已收到你的留言！記得完成追蹤和分享，12/29 公布得獎名單 🎁'],
+    ['抽獎','{名字}恭喜中獎 🎉 請在 3 天內私訊我們姓名和聯絡方式！']]
+},
+shop: {
+  form: ['日日選物（蝦皮賣場）','保溫隨行杯年終檔期 590 元，滿 999 免運','12/20–12/31','要買交換禮物的學生和上班族','蝦皮賣場（連結在個人檔案）'],
+  label: '電商賣場', brand: '日日選物', role: '蝦皮賣場的社群小編：推年終檔期的主打商品。',
+  topic: '保溫隨行杯年終檔期 590 元',
+  cal: [[1,'年終檔期預告','IG',1],[3,'交換禮物送什麼？','Threads',1],[5,'保溫實測影片','YT',1],[8,'4 色開箱','IG',0],[10,'檔期廣告上線','FB',0],[12,'買家好評精選','IG',0],[15,'你的杯子用幾年了？','Threads',0],[18,'辦公室情境短片','YT',0],[20,'檔期開跑','FB',0],[24,'聖誕節限定組合','IG',0],[28,'倒數 3 天','Threads',0],[31,'檔期最後一天','FB',0]],
+  multi: [
+'冬天的早八，需要一杯一直熱著的咖啡 ☕\n\n日日選物 保溫隨行杯\n✔ 保溫 6 小時\n✔ 單手開蓋、不漏水\n✔ 4 色可選\n\n年終檔期 12/20–12/31\n原價 890 → 特價 590\n連結在個人檔案 👆\n\n#日日選物 #保溫杯 #交換禮物 #冬天必備 #蝦皮好物',
+'交換禮物預算 600 以內，到底要送什麼？\n\n我們的答案：保溫隨行杯。實用、不會踩雷，冬天每天都用得到。\n年終檔期 590 元，滿 999 免運。\n\n你收過最實用的交換禮物是什麼？留言分享一下 🎁',
+'交換禮物不踩雷：保溫隨行杯 590 元！\n\n保溫 6 小時、單手開蓋、不漏水，4 色可選。\n📅 年終檔期 12/20–12/31，滿 999 免運\n👉 點「立即購買」前往蝦皮賣場',
+'【0–3 秒】畫面：早上 8 點，熱咖啡倒進杯子\n旁白：早上 8 點倒的咖啡……\n【3–12 秒】畫面：時鐘轉到下午 2 點，打開杯蓋冒煙\n旁白：下午 2 點還是熱的。\n【12–22 秒】畫面：單手開蓋、倒放不漏、4 色排開\n旁白：單手開蓋、不漏水，4 個顏色。\n【22–30 秒】字卡：年終檔期 590 元｜滿 999 免運\n旁白：交換禮物就送這個，連結在留言！'],
+  cats: ['詢問規格','出貨物流','退換貨','客訴','稱讚','抽獎'],
+  replies: [
+    ['詢問規格','{名字}你好！容量 500ml，保溫 6 小時、保冰 12 小時，4 色都有現貨喔 ☕'],
+    ['詢問規格','{名字}嗨～杯身可以放進一般汽車杯架，通勤很方便！'],
+    ['出貨物流','{名字}你好，下單後 1–2 個工作天出貨，超商取貨約 2–3 天送達 📦'],
+    ['出貨物流','{名字}您好，訂單已出貨囉！物流單號已在蝦皮聊聊傳給你～'],
+    ['退換貨','{名字}您好，依蝦皮規定可在訂單頁申請退貨／退款，有問題隨時聊聊我們。'],
+    ['退換貨','{名字}很抱歉顏色不符預期，我們幫你換一個，請在聊聊傳訂單編號給我們 🙏'],
+    ['客訴','{名字}非常抱歉收到有瑕疵的商品 🙏 請在聊聊傳照片和訂單編號，我們馬上補寄新品。'],
+    ['客訴','{名字}抱歉讓你等這麼久，我們已經在查物流狀況，今天內回覆你。'],
+    ['稱讚','謝謝{名字}的好評 🥹 冬天每天都有熱咖啡陪你！'],
+    ['稱讚','{名字}的開箱照好美！可以分享到我們的限時動態嗎？'],
+    ['抽獎','{名字}已收到留言！記得追蹤和分享，1/2 公布 3 位幸運得主 🎁'],
+    ['抽獎','{名字}恭喜中獎 🎉 請在 3 天內透過聊聊提供收件資訊，我們幫你寄出！']]
+}
+};
+
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const PCOL = {IG:'var(--ig)', Threads:'var(--th)', FB:'var(--fb)', YT:'var(--yt)'};
+const PLATS = ['IG','Threads','FB','YT'];
+let toastT;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1600); }
+async function copy(text){
+  try{ await navigator.clipboard.writeText(text); toast('已複製'); }
+  catch(e){
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    let ok = false; try{ ok = document.execCommand('copy'); }catch(_){}
+    ta.remove(); toast(ok ? '已複製' : '請手動選取複製');
+  }
+}
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => copy($('#' + b.dataset.copy).textContent)));
+
+/* ---------- tabs ---------- */
+const TABS = ['calendar','multi','replies'];
+function route(){
+  const h = location.hash.slice(1);
+  const t = TABS.includes(h) ? h : 'calendar';
+  TABS.forEach(x => $('#p-' + x).classList.toggle('on', x === t));
+  document.querySelectorAll('nav.tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.t === t ? 'true' : 'false'));
+}
+window.addEventListener('hashchange', route);
+route();
+
+/* ---------- scenario ---------- */
+let sc = store.get('smm-scn', 'drink');
+if(!SCN[sc]) sc = 'drink';
+const S = () => SCN[sc];
+function renderScn(){
+  $('#scn').innerHTML = '<b>範例情境</b>' + Object.entries(SCN).map(([k, v]) => `<button aria-pressed="${k === sc}" data-s="${k}">${v.label}｜${v.brand}</button>`).join('') + `<p>${esc(S().role)}（虛構品牌範例）</p>`;
+  document.querySelectorAll('.bn').forEach(e => e.textContent = S().brand);
+}
+$('#scn').addEventListener('click', e => {
+  const b = e.target.closest('[data-s]'); if(!b) return;
+  sc = b.dataset.s; store.set('smm-scn', sc); loadAll(); toast('已切換到「' + S().label + '」');
+});
+
+/* ---------- 1 calendar ---------- */
+const now = new Date();
+let vy = now.getFullYear(), vm = now.getMonth(), selDay = null, posts = {};
+const key = (y, m, d) => `${y}-${String(m + 1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+function samplePosts(){
+  const y = now.getFullYear(), m = now.getMonth(), P = {};
+  S().cal.forEach(([d,t,p,done]) => { const k = key(y,m,d); (P[k] = P[k] || []).push({t, p, done: !!done}); });
+  return P;
+}
+function saveCal(){ store.set('smm-cal-' + sc, posts); }
+function renderCal(){
+  $('#mTitle').textContent = `${vy} 年 ${vm + 1} 月`;
+  const first = new Date(vy, vm, 1).getDay(), days = new Date(vy, vm + 1, 0).getDate();
+  let html = ['日','一','二','三','四','五','六'].map(d => `<div class="dow">${d}</div>`).join('');
+  for(let i = 0; i < first; i++) html += '<div class="day empty"></div>';
+  let total = 0, done = 0; const pc = {IG:0, Threads:0, FB:0, YT:0};
+  for(let d = 1; d <= days; d++){
+    const k = key(vy, vm, d), list = posts[k] || [];
+    total += list.length; list.forEach(p => { if(p.done) done++; pc[p.p]++; });
+    const isToday = vy === now.getFullYear() && vm === now.getMonth() && d === now.getDate();
+    html += `<button class="day${isToday ? ' today' : ''}${selDay === d ? ' sel' : ''}" data-d="${d}" aria-label="${vm + 1} 月 ${d} 日，${list.length} 篇"><span class="dn">${d}</span>${list.map(p => `<span class="post${p.done ? ' done' : ''}" style="background:${PCOL[p.p]};${p.p === 'Threads' ? 'color:var(--bg)' : ''}">${esc(p.t)}</span>`).join('')}</button>`;
+  }
+  $('#cal').innerHTML = html;
+  $('#sTotal').textContent = total; $('#sDone').textContent = done;
+  const max = Math.max(1, ...Object.values(pc));
+  $('#sPlat').innerHTML = PLATS.map(p => `<div class="pbar"><span>${p}</span><i style="width:${pc[p] / max * 100}%;background:${PCOL[p]}"></i><span>${pc[p]}</span></div>`).join('');
+  renderEditor();
+}
+function renderEditor(){
+  const ed = $('#editor');
+  if(!selDay){ ed.innerHTML = '<h3>點月曆上的任一天，在這裡新增或管理貼文</h3>'; return; }
+  const k = key(vy, vm, selDay), list = posts[k] || [];
+  ed.innerHTML = `<h3>${vm + 1} 月 ${selDay} 日</h3>` +
+    (list.length ? list.map((p, i) => `<div class="erow"><span class="chip ${p.p}">${p.p}</span><span class="t">${esc(p.t)}</span><label><input type="checkbox" data-i="${i}" ${p.done ? 'checked' : ''}>已發布</label><button class="btn" data-del="${i}">刪除</button></div>`).join('') : '<p class="sample">這天還沒有排貼文。</p>') +
+    `<form class="add" id="addForm"><input id="newT" placeholder="短主題，例如：期末考週第二杯半價" aria-label="貼文主題" required><select id="newP" aria-label="平台">${PLATS.map(p => `<option>${p}</option>`).join('')}</select><button class="btn pri">新增</button></form>`;
+  ed.querySelectorAll('input[type=checkbox]').forEach(c => c.addEventListener('change', () => { list[+c.dataset.i].done = c.checked; saveCal(); renderCal(); }));
+  ed.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { list.splice(+b.dataset.del, 1); if(!list.length) delete posts[k]; saveCal(); renderCal(); }));
+  $('#addForm').addEventListener('submit', e => {
+    e.preventDefault(); const t = $('#newT').value.trim(); if(!t) return;
+    (posts[k] = posts[k] || []).push({t, p: $('#newP').value, done: false}); saveCal(); renderCal(); $('#newT').focus();
+  });
+}
+$('#cal').addEventListener('click', e => { const b = e.target.closest('.day[data-d]'); if(!b) return; selDay = +b.dataset.d; renderCal(); });
+$('#prevM').addEventListener('click', () => { vm--; if(vm < 0){ vm = 11; vy--; } selDay = null; renderCal(); });
+$('#nextM').addEventListener('click', () => { vm++; if(vm > 11){ vm = 0; vy++; } selDay = null; renderCal(); });
+$('#resetCal').addEventListener('click', () => { posts = samplePosts(); vy = now.getFullYear(); vm = now.getMonth(); selDay = null; saveCal(); renderCal(); toast('已重設範例'); });
+
+/* ---------- 2 multi ---------- */
+const MSPEC = [
+  {p:'IG', name:'IG 貼文', spec:'視覺為主、分段、emoji、3–5 個 hashtag', limit:2200},
+  {p:'Threads', name:'Threads 串文', spec:'像朋友聊天、短句、最後拋一個問題', limit:500},
+  {p:'FB', name:'FB 廣告文案', spec:'第一句就講重點、有日期、請讀者做一件事', limit:600},
+  {p:'YT', name:'YT Shorts 腳本', spec:'講出來的話，3 秒內抓住注意力，分鏡', limit:400}
+];
+const FKEYS = ['fBrand','fOffer','fDate','fWho','fPlace'];
+let mt = [], msrc = 'sample';
+function buildPrompt(){
+  const [b, o, d, w] = FKEYS.slice(0, 4).map(k => $('#' + k).value.trim() || '（請填寫）');
+  const pl = $('#fPlace').value.trim();
+  return `我是「${b}」的社群小編。\n要宣傳：${o}\n時間：${d}\n讀者：${w}${pl ? '\n地點或連結：' + pl : ''}\n\n請幫我寫成四個平台的版本，每個版本前面一定要加上標題：\n【IG】有畫面感、分段、加 emoji，最後放 3–5 個 hashtag\n【Threads】像跟朋友聊天，短句，最後拋一個問題\n【FB】廣告文案，第一句就講重點，寫清楚日期，最後一句請讀者做一件事\n【YT】30 秒 Shorts 腳本，用「【0–3 秒】畫面：…旁白：…」的格式\n\n只要四個版本，不要加其他說明。`;
+}
+function updPrompt(){ $('#mPrompt').textContent = buildPrompt(); }
+function renderCols(){
+  $('#mSrc').textContent = msrc === 'sample' ? '目前顯示：範例文案' : '目前顯示：你從 ChatGPT 貼回來的文案';
+  $('#cols').innerHTML = MSPEC.map((m, i) => `<div class="col"><span class="chip ${m.p}">${m.name}</span><p class="spec">${m.spec}</p><textarea data-i="${i}" aria-label="${m.name}">${esc(mt[i] || '')}</textarea><div class="foot"><span id="mc${i}"></span><button class="btn" data-mc="${i}">複製</button></div></div>`).join('');
+  $('#cols').querySelectorAll('textarea').forEach(t => t.addEventListener('input', () => { mt[+t.dataset.i] = t.value; store.set('smm-multi-' + sc, mt); updLens(); }));
+  $('#cols').querySelectorAll('[data-mc]').forEach(b => b.addEventListener('click', () => copy(mt[+b.dataset.mc] || '')));
+  updLens();
+}
+function updLens(){
+  const lens = mt.map(t => [...(t || '')].length), max = Math.max(1, ...lens);
+  MSPEC.forEach((m, i) => { const el = $('#mc' + i); el.textContent = `${lens[i]} 字（參考上限 ${m.limit}）`; el.style.color = lens[i] > m.limit ? 'var(--coral)' : 'var(--mute)'; });
+  $('#lens').innerHTML = MSPEC.map((m, i) => `<div class="lrow"><span>${m.p}</span><i style="width:${lens[i] / max * 100}%;background:${PCOL[m.p]}"></i><span>${lens[i]} 字</span></div>`).join('');
+}
+function renderMulti(){
+  const f = store.get('smm-form-' + sc, null) || S().form;
+  FKEYS.forEach((k, i) => $('#' + k).value = f[i] || '');
+  $('#mPaste').value = ''; $('#mMsg').textContent = '';
+  updPrompt(); renderCols();
+}
+function splitAnswer(text){
+  const re = /【\s*(IG|Threads|FB|YT)[^】]*】/gi;
+  const hits = [...text.matchAll(re)];
+  if(!hits.length) return null;
+  const out = ['', '', '', ''];
+  hits.forEach((h, i) => {
+    const end = i + 1 < hits.length ? hits[i + 1].index : text.length;
+    const body = text.slice(h.index + h[0].length, end).replace(/^[\s*:：#]+/, '').replace(/[\s*#]+$/, '').replace(/\*\*/g, '').trim();
+    const p = h[1].toLowerCase();
+    const idx = p === 'ig' ? 0 : p === 'threads' ? 1 : p === 'fb' ? 2 : 3;
+    out[idx] = body;
+  });
+  return out;
+}
+FKEYS.forEach(k => $('#' + k).addEventListener('input', () => { store.set('smm-form-' + sc, FKEYS.map(x => $('#' + x).value)); updPrompt(); }));
+$('#mCopyP').addEventListener('click', () => copy(buildPrompt()));
+$('#mSplit').addEventListener('click', () => {
+  const r = splitAnswer($('#mPaste').value);
+  const msg = $('#mMsg');
+  if(!r){ msg.style.color = 'var(--coral)'; msg.textContent = '找不到【IG】【Threads】【FB】【YT】這些標題。請確認是用第 2 步的提示詞問 ChatGPT，或直接把四段分別貼到下面四格。'; return; }
+  mt = r; msrc = 'mine'; store.set('smm-multi-' + sc, mt);
+  const got = r.filter(Boolean).length;
+  msg.style.color = 'var(--mint)'; msg.textContent = got === 4 ? '分好了！往下看第 4 步。' : `找到 ${got} 個版本，缺的可以直接貼到下面的格子。`;
+  renderCols(); $('#cols').scrollIntoView({behavior:'smooth', block:'start'});
+});
+$('#mDemo').addEventListener('click', () => {
+  mt = [...S().multi]; msrc = 'sample'; store.set('smm-multi-' + sc, mt);
+  $('#mPaste').value = MSPEC.map((m, i) => `【${m.p}】\n${mt[i]}`).join('\n\n');
+  $('#mMsg').style.color = 'var(--mint)'; $('#mMsg').textContent = '這是範例回答的樣子，已經分成四欄，往下看第 4 步。';
+  renderCols(); $('#cols').scrollIntoView({behavior:'smooth', block:'start'});
+});
+
+/* ---------- 3 replies ---------- */
+let rmine = [], rcat = '全部';
+function renderReplies(){
+  $('#cats').innerHTML = ['全部', ...S().cats].map(c => `<button aria-pressed="${c === rcat}" data-c="${c}">${c}</button>`).join('');
+  const name = $('#rName').value.trim() || '你', q = $('#rSearch').value.trim();
+  const all = [...S().replies.map(r => [...r, 0]), ...rmine.map(r => [...r, 1])];
+  const list = all.filter(r => (rcat === '全部' || r[0] === rcat) && (!q || r[1].includes(q)));
+  $('#rlist').innerHTML = list.length ? list.map(r => { const t = r[1].replaceAll('{名字}', name); return `<button class="rc" data-t="${esc(t)}"><small>${esc(r[0])}${r[2] ? '・我的範本' : ''}</small><span>${esc(t)}</span><em>點一下複製</em></button>`; }).join('') : '<p class="sample">找不到符合的回覆。</p>';
+}
+$('#cats').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if(!b) return; rcat = b.dataset.c; renderReplies(); });
+$('#rlist').addEventListener('click', e => { const b = e.target.closest('.rc'); if(b) copy(b.dataset.t); });
+$('#rName').addEventListener('input', renderReplies);
+$('#rSearch').addEventListener('input', renderReplies);
+$('#rAdd').addEventListener('click', () => { const t = $('#rText').value.trim(); if(!t) return; rmine.push([$('#rCat').value, t]); store.set('smm-replies-' + sc, rmine); $('#rText').value = ''; rcat = $('#rCat').value; renderReplies(); toast('已新增'); });
+
+/* ---------- load ---------- */
+function loadAll(){
+  renderScn();
+  posts = store.get('smm-cal-' + sc, null) || (sc === 'drink' ? store.get('smm-cal', null) : null) || samplePosts();
+  vy = now.getFullYear(); vm = now.getMonth(); selDay = null; renderCal();
+  mt = store.get('smm-multi-' + sc, null) || (sc === 'drink' ? store.get('smm-multi', null) : null) || [...S().multi]; msrc = 'sample'; renderMulti();
+  rmine = store.get('smm-replies-' + sc, null) || (sc === 'drink' ? store.get('smm-replies', null) : null) || []; rcat = '全部';
+  $('#rCat').innerHTML = S().cats.map(c => `<option>${c}</option>`).join(''); renderReplies();
+}
+loadAll();
+}
+
+</script>
+</body>
+</html>

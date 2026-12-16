@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 分享課｜樹德科大行銷管理系 2026/12/17</title>
+<meta name="description" content="課堂講義、提示詞素材包和回家練習下載">
+<style>
+  :root {
+    --ink: #1B2A41;
+    --coral: #FF6B5B;
+    --teal: #17998C;
+    --amber: #FFC24B;
+    --tint: #EEF2F7;
+    --muted: #5B6B80;
+    --line: #D9E1EA;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+    color: var(--ink);
+    background: #fff;
+    line-height: 1.6;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+
+  header { background: var(--ink); color: #fff; padding: 40px 0 32px; }
+  header .tag { display: inline-block; font-size: 13px; font-weight: 700; color: var(--ink); background: var(--amber); padding: 3px 10px; border-radius: 99px; }
+  header h1 { font-size: clamp(26px, 5vw, 38px); line-height: 1.25; margin: 14px 0 8px; }
+  header p { margin: 0; color: #C9D3E0; }
+
+  nav { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.95); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; gap: 6px; overflow-x: auto; padding-top: 10px; padding-bottom: 10px; scrollbar-width: none; }
+  nav a { flex: none; text-decoration: none; font-size: 14px; font-weight: 700; padding: 6px 12px; border-radius: 99px; background: var(--tint); }
+  nav a:hover, nav a:focus-visible { background: var(--ink); color: #fff; }
+
+  .safety { margin: 24px 0 8px; background: #FFF1EF; border-radius: var(--radius); padding: 16px 18px; display: flex; gap: 12px; align-items: flex-start; }
+  .safety b { color: #C4382A; }
+  .safety .dot { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--coral); color: #fff; font-weight: 700; display: grid; place-items: center; }
+
+  section { padding: 28px 0 8px; scroll-margin-top: 60px; }
+  section > h2 { font-size: 22px; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+  section > h2 .num { width: 30px; height: 30px; border-radius: 50%; background: var(--teal); color: #fff; font-size: 15px; display: grid; place-items: center; flex: none; }
+  section > p.lead { color: var(--muted); margin: 0 0 16px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .card { background: var(--tint); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; }
+  .card h3 { margin: 0 0 4px; font-size: 17px; }
+  .card .meta { font-size: 12px; font-weight: 700; color: var(--teal); margin-bottom: 6px; }
+  .card p { margin: 0 0 14px; font-size: 14px; color: #34445A; flex: 1; }
+  .card.dark { background: var(--ink); color: #fff; }
+  .card.dark p { color: #C9D3E0; }
+  .card.dark .meta { color: var(--amber); }
+
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { appearance: none; border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; padding: 8px 14px; border-radius: 10px; background: var(--ink); color: #fff; display: inline-flex; align-items: center; gap: 6px; }
+  .btn.alt { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .card.dark .btn { background: var(--amber); color: var(--ink); }
+  .card.dark .btn.alt { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px #fff; }
+  .btn:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  .btn.done { background: var(--teal); color: #fff; }
+
+  .video { display: grid; grid-template-columns: minmax(0, 220px) 1fr; gap: 18px; align-items: start; background: var(--tint); border-radius: var(--radius); padding: 18px; margin-top: 14px; }
+  .video video { width: 100%; border-radius: 10px; background: #000; display: block; }
+  .video h3 { margin: 0 0 6px; font-size: 17px; }
+  .video p { margin: 0 0 12px; font-size: 14px; color: #34445A; }
+  @media (max-width: 560px) { .video { grid-template-columns: 1fr; } .video video { max-width: 240px; } }
+
+  .terms { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .term { border: 1.5px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .term b { display: block; font-size: 16px; }
+  .term span { font-size: 14px; color: #34445A; }
+
+  footer { margin-top: 36px; padding: 24px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 14px; font-weight: 700; opacity: 0; transition: .2s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="tag">2026/12/17｜樹德科大 行銷管理系</span>
+    <h1>AI 分享課：當一天社群小編</h1>
+    <p>課堂講義、提示詞素材包和回家練習，都在這裡。隨時回來看。</p>
+  </div>
+</header>
+
+<nav aria-label="頁面目錄">
+  <div class="wrap">
+    <a href="#slides">簡報</a>
+    <a href="#toolbox">社群小編工具箱</a>
+    <a href="#project">專案</a>
+    <a href="#launch">新品上市頁</a>
+    <a href="#homework">回家挑戰</a>
+    <a href="#terms">名詞</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <div class="safety" role="note">
+    <span class="dot" aria-hidden="true">!</span>
+    <div><b>離開電腦教室前：</b>Gmail、Google Drive、ChatGPT 都要登出。錢、密碼、重要的帳號，不要交給 AI。</div>
+  </div>
+
+  <section id="slides">
+    <h2><span class="num">1</span>今天的簡報</h2>
+    <p class="lead">上課的投影片，手機也看得了。</p>
+    <div class="grid">
+      <div class="card dark">
+        <div class="meta">PDF｜約 9 MB</div>
+        <h3>AI 分享課簡報</h3>
+        <p>資安、提示詞、社群小編、專案、新品上市頁、回家挑戰。</p>
+        <div class="btns">
+          <a class="btn" href="00_簡報/AI分享課簡報.pdf" target="_blank" rel="noopener">線上看</a>
+          <a class="btn alt" href="00_簡報/AI分享課簡報.pdf" download="AI分享課簡報.pdf">下載</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="toolbox">
+    <h2><span class="num">2</span>社群小編工具箱</h2>
+    <p class="lead">一文多用、留言回覆、內容日曆。可以直接打開用，也可以下載 MD 檔，貼給任何 AI 重建一份自己的。</p>
+    <div class="grid">
+      <div class="card">
+        <div class="meta">網頁工具</div>
+        <h3>直接打開使用</h3>
+        <p>資料只存在你自己的瀏覽器裡，換電腦就不見了。</p>
+        <div class="btns">
+          <a class="btn" href="01_社群小編工具箱/01_社群小編工具箱_網頁版.html" target="_blank" rel="noopener">打開工具箱</a>
+        </div>
+      </div>
+      <div class="card">
+        <div class="meta">MD 檔</div>
+        <h3>把工具帶走</h3>
+        <p>把 MD 檔貼給 Gemini、Claude 或你自己的 ChatGPT，說「請照這份檔案做出工具」。</p>
+        <div class="btns">
+          <button class="btn copy" data-src="01_社群小編工具箱/02_社群小編工具箱_帶走用.md">複製內容</button>
+          <a class="btn alt" href="01_社群小編工具箱/02_社群小編工具箱_帶走用.md" download="社群小編工具箱.md">下載</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="project">
+    <h2><span class="num">3</span>做一個專屬小編助手（ChatGPT 專案）</h2>
+    <p class="lead">一件事一個專案。把店家資料放進專案，AI 回答才有根據。</p>
+    <div class="grid">
+      <div class="card">
+        <div class="meta">教學 MD 檔</div>
+        <h3>浪花茶室小編助手</h3>
+        <p>建專案的步驟、專案指示範本、回覆範本、測試題。</p>
+        <div class="btns">
+          <button class="btn copy" data-src="02_專屬小編助手/01_浪花茶室小編助手_建專案教學.md">複製內容</button>
+          <a class="btn alt" href="02_專屬小編助手/01_浪花茶室小編助手_建專案教學.md" download="浪花茶室小編助手.md">下載</a>
+        </div>
+      </div>
+      <div class="card">
+        <div class="meta">上傳到專案的檔案</div>
+        <h3>浪花茶室新品資訊</h3>
+        <p>示範「同一個問題問兩次」：上傳這份之後，AI 就答得出新品的事。</p>
+        <div class="btns">
+          <a class="btn" href="02_專屬小編助手/02_浪花茶室新品資訊_上傳到專案.md" download="浪花茶室新品資訊.md">下載</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="launch">
+    <h2><span class="num">4</span>做一個新品上市頁</h2>
+    <p class="lead">文案、圖片、影片、網站，一個人加 AI 完成一檔行銷活動。浪花茶室是虛構品牌，資料都是範例。</p>
+    <div class="grid">
+      <div class="card">
+        <div class="meta">一步一步做</div>
+        <h3>新品上市頁素材包</h3>
+        <p>每一則提示詞都照「角色、對象、目的、格式」寫，附範例答案和小技巧。</p>
+        <div class="btns">
+          <button class="btn copy" data-src="03_新品上市頁/01_新品上市頁素材包.md">複製內容</button>
+          <a class="btn alt" href="03_新品上市頁/01_新品上市頁素材包.md" download="浪花茶室新品上市頁素材包.md">下載</a>
+        </div>
+      </div>
+      <div class="card">
+        <div class="meta">熟悉之後</div>
+        <h3>一次做完版</h3>
+        <p>文案已經定稿，連同 3 張圖和 1 支影片一起丟給 AI，請它直接做網站。</p>
+        <div class="btns">
+          <button class="btn copy" data-src="03_新品上市頁/02_新品上市頁_一次做完.md">複製內容</button>
+          <a class="btn alt" href="03_新品上市頁/02_新品上市頁_一次做完.md" download="熔岩可可新品上市頁_一次做完.md">下載</a>
+        </div>
+      </div>
+      <div class="card dark">
+        <div class="meta">課堂示範成品</div>
+        <h3>熔岩可可上市頁</h3>
+        <p>用 ChatGPT 的網站功能做的，一個晚上完成。</p>
+        <div class="btns">
+          <a class="btn" href="https://langhua-winter-cocoa.peachybraid8.chatgpt.site/" target="_blank" rel="noopener">看成品</a>
+        </div>
+      </div>
+    </div>
+    <div class="video">
+      <video src="03_新品上市頁/03_熔岩可可宣傳影片.mp4" poster="03_新品上市頁/04_熔岩可可影片封面_網頁用.jpg" controls muted loop playsinline preload="none"></video>
+      <div>
+        <h3>熔岩可可宣傳影片</h3>
+        <p>Gemini 生成，10 秒直式。做網站時可以一起上傳。</p>
+        <div class="btns">
+          <a class="btn alt" href="03_新品上市頁/03_熔岩可可宣傳影片.mp4" download="熔岩可可宣傳影片.mp4">下載影片</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="homework">
+    <h2><span class="num">5</span>回家挑戰：讓 AI 當你的行銷分析師</h2>
+    <p class="lead">用自己的電腦安裝 Codex 或 Claude Code，讓 AI 直接打開資料夾，清理 8,600 筆訂單、算數字、做圖表、寫上市企劃。</p>
+    <div class="grid">
+      <div class="card dark">
+        <div class="meta">ZIP｜不到 100 KB</div>
+        <h3>浪花茶室行銷分析練習包</h3>
+        <p>解壓縮後先看「先看我.md」。做完再打開「對答案.md」，看你的 AI 有沒有算對。</p>
+        <div class="btns">
+          <a class="btn" href="04_回家挑戰/浪花茶室行銷分析練習包.zip" download="浪花茶室行銷分析練習包.zip">下載練習包</a>
+        </div>
+      </div>
+      <div class="card">
+        <div class="meta">安裝</div>
+        <h3>Codex 或 Claude Code，二選一</h3>
+        <p>Codex 用 ChatGPT 帳號登入，免費版也能用。Claude Code 需要 Claude 付費方案。都要用自己的電腦、自己的帳號。</p>
+        <div class="btns">
+          <a class="btn alt" href="https://developers.openai.com/codex/app" target="_blank" rel="noopener">Codex 官網</a>
+          <a class="btn alt" href="https://code.claude.com/docs/en/overview" target="_blank" rel="noopener">Claude Code 官網</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="terms">
+    <h2><span class="num">6</span>今天聽到的名詞</h2>
+    <p class="lead">記不住沒關係，回來查就好。</p>
+    <div class="terms">
+      <div class="term"><b>提示詞</b><span>給 AI 的指令。寫清楚角色、對象、目的、格式，答案就差很多。</span></div>
+      <div class="term"><b>上下文（context）</b><span>AI 在一個對話裡記得的內容。聊太久會開始忘，整理重點後開新對話。</span></div>
+      <div class="term"><b>專案</b><span>一件事一個專案。放進指示和檔案，開新對話不用從零開始。</span></div>
+      <div class="term"><b>MD 檔</b><span>用簡單符號排版的純文字。每個 AI 都看得懂，好寄、好存。</span></div>
+      <div class="term"><b>Skill</b><span>寫好一次、可以重複使用的做法。你存的 MD 檔就是你的第一個 Skill。</span></div>
+      <div class="term"><b>AGENTS.md</b><span>給 AI 的工作說明書。Codex 打開資料夾就會自己讀。</span></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    浪花茶室為虛構品牌，所有資料皆為課堂範例。<br>
+    想做什麼，寫信給我：請在此填入信箱
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  const toast = document.getElementById('toast');
+  let timer;
+  function show(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(timer);
+    timer = setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+  async function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+  document.querySelectorAll('.copy').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const label = btn.textContent;
+      try {
+        const res = await fetch(btn.dataset.src, { cache: 'no-cache' });
+        if (!res.ok) throw new Error(res.status);
+        await copyText(await res.text());
+        btn.textContent = '已複製';
+        btn.classList.add('done');
+        show('已複製，可以貼到 ChatGPT 了');
+        setTimeout(() => { btn.textContent = label; btn.classList.remove('done'); }, 2000);
+      } catch (e) {
+        show('複製失敗，請改用「下載」');
+      }
+    });
+  });
+</script>
+</body>
+</html>
