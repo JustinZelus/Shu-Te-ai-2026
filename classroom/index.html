@@ -210,6 +210,13 @@ textarea:focus{border-color:var(--accent2)}
 #closedmsg:empty{display:none}
 .me-tag{display:inline-flex;align-items:center;font-size:14px;font-weight:900;background:#DDF0EC;color:#1F6E66;border-radius:99px;padding:6px 12px;white-space:nowrap}
 @media (max-width:640px){.top{flex-wrap:wrap}.top h1{flex:1 1 100%}.top .tools{width:100%}}
+.thread .reply,.thread .follow{margin-top:6px}
+.follow{background:#FFF6E3;border-left:3px solid var(--gold);border-radius:8px;padding:6px 10px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.follow b{display:block;font-size:12px;color:#8A6416}
+.queue .thread{margin-top:4px}
+.chip.talk{background:#DDF0EC;color:#1F6E66}
+.qa .thread{margin-left:32px}
+.qa .thread .reply,.qa .thread .follow{margin-left:0}
 </style>
 </head>
 <body>
@@ -241,6 +248,12 @@ function core(db, p, now, STAFF) {
   var who = STAFF && p.pin && Object.prototype.hasOwnProperty.call(STAFF, String(p.pin)) ? STAFF[String(p.pin)] : null;
   var role = who ? who.role : '', name = who ? who.name : '';
   var teacher = !!role;
+  function addStaffMsg(q, text) {
+    q.msgs = q.msgs || (q.reply ? [{ w: 't', by: q.by, byName: q.byName, text: q.reply, t: q.rt }] : []);
+    q.msgs.push({ w: 't', by: role, byName: name, text: text, t: now });
+    if (q.msgs.length > 30) q.msgs = q.msgs.slice(-30);
+    q.reply = text; q.rt = now; q.by = role; q.byName = name;
+  }
   function bySeat(seat) { for (var k in S) if (S[k].seat === seat) return k; return null; }
   function auth() {
     var sid = String(p.sid || '').toUpperCase();
@@ -259,6 +272,8 @@ function core(db, p, now, STAFF) {
       if (q.st === 'skip') return;
       var s = S[q.sid];
       var o = { id: q.id, text: q.text, t: q.t, st: q.st, reply: q.reply || '', rt: q.rt || 0, by: q.by || '', byName: q.byName || '', nick: s ? s.nick : (q.nick || ''), seat: s ? s.seat : 0 };
+      // 對話串：w 是 't'（老師、助教）或 's'（同學追問）
+      o.msgs = (q.msgs || (q.reply ? [{ w: 't', by: q.by, byName: q.byName, text: q.reply, t: q.rt }] : [])).map(function (m) { return { w: m.w, by: m.by || '', byName: m.byName || '', text: m.text, t: m.t || 0 }; });
       if (teacher) o.sid = q.sid;
       qs.push(o);
     });
@@ -309,6 +324,22 @@ function core(db, p, now, STAFF) {
     if (db.questions.length > 300) db.questions = db.questions.slice(-300);
     return { ok: true };
   }
+  if (a === 'follow') {
+    // 同學在自己那一題底下追問：老師回覆後才能再追問一次，來回對話
+    var me5 = auth(); if (!me5) return { ok: false, msg: '請重新簽到' };
+    var sid5 = String(p.sid).toUpperCase(), q5 = null;
+    db.questions.forEach(function (q) { if (q.id === p.id) q5 = q; });
+    if (!q5 || q5.sid !== sid5) return { ok: false, msg: '只能追問自己的問題' };
+    if (q5.st !== 'open') return { ok: false, msg: '這題已經解決了，可以發一個新問題' };
+    var ms = q5.msgs || (q5.reply ? [{ w: 't', by: q5.by, byName: q5.byName, text: q5.reply, t: q5.rt }] : []);
+    if (p.cid && ms.some(function (m) { return m.cid === p.cid; })) return { ok: true };
+    if (!ms.length || ms[ms.length - 1].w !== 't') return { ok: false, msg: '等老師回覆後，再接著追問' };
+    var ft = String(p.text || '').trim().slice(0, 200);
+    if (!ft) return { ok: false, msg: '請先寫下要追問的內容' };
+    ms.push({ w: 's', text: ft, t: now, cid: p.cid ? String(p.cid).slice(0, 40) : '' });
+    q5.msgs = ms.length > 30 ? ms.slice(-30) : ms;
+    return { ok: true };
+  }
   if (a === 'leave') {
     var me3 = auth(); if (!me3) return { ok: true };
     var sid3 = String(p.sid).toUpperCase();
@@ -324,10 +355,18 @@ function core(db, p, now, STAFF) {
       if (q.id !== p.id) return;
       if (p.skip) { q.st = 'skip'; return; }
       var reply = String(p.reply || '').trim().slice(0, 300);
-      if (reply) { q.reply = reply; q.rt = now; q.by = role; q.byName = name; }
+      if (reply) addStaffMsg(q, reply);
       if (q.st === 'open') { q.st = 'done'; if (p.award && S[q.sid]) { S[q.sid].q = (S[q.sid].q || 0) + 1; q.awarded = true; } }
     });
     return { ok: true };
+  }
+  if (a === 'reply') {
+    // 老師、助教回覆但不結束，同學可以接著追問
+    var txt = String(p.text || '').trim().slice(0, 300);
+    if (!txt) return { ok: false, msg: '請先寫下回覆' };
+    var hit = null; db.questions.forEach(function (q) { if (q.id === p.id && q.st !== 'skip') hit = q; });
+    if (!hit) return { ok: false, msg: '找不到這個問題' };
+    addStaffMsg(hit, txt); return { ok: true };
   }
   if (a === 'newcode') { db.code = newCode(); return { ok: true, code: db.code }; }
   if (a === 'setopen') { db.closed = !p.open; return { ok: true }; }
@@ -567,16 +606,18 @@ function drawPanel() {
   const myQ = openQs.find(q => q.seat === me.seat && q.nick === me.nick);
   const qPos = myQ ? openQs.indexOf(myQ) + 1 : 0;
   const cool = Math.max(0, Math.ceil((10000 - (state.now - (r.hoff || 0))) / 1000));
-  const sig = [!!r.hand, r.q, handPos, myQ ? myQ.id + ':' + qPos : '', cool > 0].join('|');
+  const myMsgs = myQ ? msgsOf(myQ) : [], canFollow = myQ && myMsgs.length && myMsgs[myMsgs.length - 1].w === 't';
+  const sig = [!!r.hand, r.q, handPos, myQ ? myQ.id + ':' + qPos + ':' + myMsgs.length : '', cool > 0].join('|');
   if (panel.dataset.mode === 'in' && panel.dataset.sig === sig) return;
-  const keep = document.getElementById('ask') ? document.getElementById('ask').value : '';
+  const keep = document.getElementById('ask') ? document.getElementById('ask').value : '', keepF = document.getElementById('fu') ? document.getElementById('fu').value : '';
   panel.dataset.mode = 'in'; panel.dataset.sig = sig;
   const handLabel = r.hand ? `✋ 舉手中・第 ${handPos} 位（再按放下）` : '✋ 舉手';
   panel.innerHTML = `<div class="card mecard"><div class="av">${seatSVG({ nick: me.nick, seat: me.seat, g: row ? row.g : (me.g || ''), hand: r.hand })}</div><div><h3>${esc(me.nick)}</h3><p>座位 ${me.seat} 號・${esc(me.sid)}</p><span class="pts">★ 互動 ${r.q} 次</span></div><button class="btn alt sm out" id="out">登出</button></div>
     <button class="btn block handbtn ${r.hand ? 'up' : ''}" id="hand">${handLabel}</button>
-    ${myQ ? `<div class="card queue"><div class="qh">💬 你的問題排在第 <b>${qPos}</b> 位${qPos > 1 ? `，前面還有 ${qPos - 1} 個` : '，下一個就是你'}</div><div class="qt">${esc(myQ.text)}</div><p class="hint">老師回答後，才能再問下一題。</p></div>`
+    ${myQ ? `<div class="card queue"><div class="qh">💬 你的問題排在第 <b>${qPos}</b> 位${qPos > 1 ? `，前面還有 ${qPos - 1} 個` : '，下一個就是你'}</div><div class="qt">${esc(myQ.text)}</div><div class="thread">${threadHTML(myQ)}</div>${canFollow ? `<label class="field" style="margin:10px 0 0"><span>還有疑問？在這一題底下接著問</span><textarea id="fu" maxlength="200" placeholder="例如：那如果是手機要怎麼做？"></textarea></label><button class="btn block" id="fsend" style="margin-top:8px">追問</button><p class="msg" id="msg3"></p>` : `<p class="hint">${myMsgs.length ? '已經送出追問，等老師回覆。' : '老師回覆後，可以在這裡接著追問。'}</p>`}<p class="hint">老師按「已解決」之後，才能問下一個新問題。</p></div>`
       : `<div class="card"><label class="field" style="margin:0"><span>想問的問題，打字送出，會出現在留言板</span><textarea id="ask" maxlength="200" placeholder="例如：做好的網站可以放到 IG 嗎？"></textarea></label><button class="btn block" id="send" style="margin-top:10px">送出問題</button><p class="msg" id="msg2"></p></div>`}`;
   if (document.getElementById('ask')) document.getElementById('ask').value = keep;
+  if (document.getElementById('fu')) document.getElementById('fu').value = keepF;
   if (panelBusy) panel.querySelectorAll('button').forEach(b => b.disabled = true);
   const ob = document.getElementById('out');
   ob.onclick = async () => { if (ob.disabled) return; if (!ob.dataset.arm) { ob.dataset.arm = 1; ob.textContent = '確定登出？'; setTimeout(() => { if (ob.isConnected) { delete ob.dataset.arm; ob.textContent = '登出'; } }, 3000); return; } const m0 = me; await whileBusy([ob, ...panel.querySelectorAll('button')], '登出中…', () => api('leave', { sid: m0.sid, token: m0.token })).catch(() => {}); me = null; store.d('cls-me'); delete panel.dataset.mode; delete panel.dataset.sig; drawPanel(); refresh(); toast('已登出，座位讓出來了。之後用同一個學號簽到，互動次數會接著算'); };
@@ -591,6 +632,15 @@ function drawPanel() {
     panelBusy = true; panel.querySelectorAll('button').forEach(b => b.disabled = true); hb.textContent = r.hand ? '放下中…' : '舉手中…';
     try { const r2 = await api('hand', { sid: me.sid, token: me.token, up: !r.hand }); if (!r2.ok) toast(r2.msg); } catch (e) { toast('連線失敗，請再按一次'); }
     panelBusy = false; delete panel.dataset.sig; await refresh(); if (panel.dataset.sig === undefined) drawPanel();
+  };
+  const fb = document.getElementById('fsend');
+  if (fb) fb.onclick = async () => {
+    const t = document.getElementById('fu').value.trim(); if (!t || fb.disabled || panelBusy) return;
+    panelBusy = true; panel.querySelectorAll('button').forEach(b => b.disabled = true); fb.textContent = '送出中…';
+    let r3; try { r3 = await api('follow', { sid: me.sid, token: me.token, id: myQ.id, text: t, cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) }); } catch (e) { r3 = { ok: false, msg: '連線失敗，請再按一次' }; }
+    panelBusy = false;
+    if (r3.ok) { const f2 = document.getElementById('fu'); if (f2) f2.value = ''; toast('追問送出了'); delete panel.dataset.sig; refresh(); }
+    else { if (fb.isConnected) { panel.querySelectorAll('button').forEach(b => b.disabled = false); fb.textContent = '追問'; const h3 = document.getElementById('hand'); if (h3) h3.disabled = h3.classList.contains('cool'); const m3 = document.getElementById('msg3'); if (m3) m3.textContent = r3.msg; } else toast(r3.msg); }
   };
   const sb = document.getElementById('send');
   if (sb) sb.onclick = async () => {
@@ -679,13 +729,22 @@ function drawQA(force) {
   const all = state.questions.slice().sort((a, b) => a.t - b.t);
   document.getElementById('qa-ct').textContent = all.length ? ' ' + all.length : '';
   const list = all.filter(q => qaFilter === 'all' || q.st === qaFilter);
-  const sig = qaFilter + '|' + list.map(q => [q.id, q.st, q.reply, q.by].join(':')).join('|');
+  const sig = qaFilter + '|' + list.map(q => [q.id, q.st, msgsOf(q).length].join(':')).join('|');
   if (!force && box.dataset.sig === sig) return; box.dataset.sig = sig;
-  box.innerHTML = list.length ? list.map((q, i) => `<div class="qa"><div class="h"><span class="qn">${i + 1}</span>${esc(q.nick || '同學')}<small>${q.seat ? q.seat + ' 號・' : ''}${esc(q.sid || '')}・${clock(q.t)}</small><span class="chip ${q.st}">${q.st === 'open' ? '待回答' : '已解決'}</span></div><div class="tx">${esc(q.text)}</div>${q.reply ? `<div class="reply"><b>${byName(q)} 回覆</b>${esc(q.reply)}</div>` : ''}</div>`).join('') : '<p class="empty">這裡還沒有問題</p>';
+  box.innerHTML = list.length ? list.map((q, i) => `<div class="qa"><div class="h"><span class="qn">${i + 1}</span>${esc(q.nick || '同學')}<small>${q.seat ? q.seat + ' 號・' : ''}${esc(q.sid || '')}・${clock(q.t)}</small><span class="chip ${q.st}">${q.st === 'open' ? '待回答' : '已解決'}</span></div><div class="tx">${esc(q.text)}</div><div class="thread">${threadHTML(q)}</div></div>`).join('') : '<p class="empty">這裡還沒有問題</p>';
 }
 // 畫面上顯示的名字：看得出是哪一位老師登入、誰回覆的
 const STAFF_NAME = { teacher: 'Justin 老師', teacher2: '瑩怡老師', ta: '助教 Carry' };
 function byName(q) { return STAFF_NAME[q.by] || q.byName || '老師'; }
+// 對話串：老師、助教的回覆和同學的追問，照時間排下來
+function msgsOf(q) { return q.msgs && q.msgs.length ? q.msgs : (q.reply ? [{ w: 't', by: q.by, byName: q.byName, text: q.reply }] : []); }
+function threadHTML(q) {
+  return msgsOf(q).map(m => m.w === 't'
+    ? `<div class="reply"><b>${esc(STAFF_NAME[m.by] || m.byName || '老師')} 回覆</b>${esc(m.text)}</div>`
+    : `<div class="follow"><b>${esc(q.nick || '同學')} 追問</b>${esc(m.text)}</div>`).join('');
+}
+function waitingStaff(q) { const ms = msgsOf(q); return q.st === 'open' && (!ms.length || ms[ms.length - 1].w === 's'); }
+function threadText(q) { return msgsOf(q).map(m => (m.w === 't' ? (STAFF_NAME[m.by] || m.byName || '老師') : '同學追問') + '：' + m.text).join('\n'); }
 function clock(t) { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 // 給瑩怡老師貼 LINE：名字、學號、互動次數，一行一位
 async function copyForLine() {
@@ -701,7 +760,7 @@ async function copyForLine() {
   toast(ok ? `已複製 ${all.length} 位同學，可以直接貼到 LINE` : '這台裝置不能自動複製，請改用「匯出名單」');
 }
 function exportQA() {
-  const rows = [['編號', '學號', '名字', '問題', '時間', '狀態', '回覆', '回覆者']].concat(state.questions.slice().sort((a, b) => a.t - b.t).map((q, i) => [i + 1, q.sid || '', q.nick, q.text, clock(q.t), q.st === 'open' ? '待回答' : '已解決', q.reply || '', q.reply ? byName(q) : '']));
+  const rows = [['編號', '學號', '名字', '問題', '時間', '狀態', '回覆', '回覆者']].concat(state.questions.slice().sort((a, b) => a.t - b.t).map((q, i) => [i + 1, q.sid || '', q.nick, q.text, clock(q.t), q.st === 'open' ? '待回答' : '已解決', threadText(q), q.reply ? byName(q) : '']));
   const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '課堂提問整理.csv'; a.click();
 }
@@ -769,27 +828,35 @@ function drawBoard(teacher) {
   [...box.children].forEach(el => { if (!want.includes(el.id)) el.remove(); });
   qs.forEach((q, i) => {
     let el = document.getElementById('q' + q.id);
-    const sig = [q.st, q.reply, q.by, q.nick, q.text].join('|');
+    const sig = [q.st, q.nick, q.text, JSON.stringify(msgsOf(q).map(m => [m.w, m.by, m.text]))].join('|');
     if (!el) { el = document.createElement('div'); el.id = 'q' + q.id; }
     const busy = el.querySelector('textarea') && (el.querySelector('textarea') === document.activeElement || el.querySelector('textarea').value.trim());
     if (el.dataset.sig !== sig && !busy) {
       el.dataset.sig = sig;
       const mine = !teacher && me && q.seat === me.seat && q.nick === me.nick;
       el.className = 'post' + (mine ? ' mine' : '');
-      el.innerHTML = `<div class="h">${esc(q.nick || '同學')}<small>${q.seat ? q.seat + ' 號・' : ''}${ago(q.t)}</small><span class="chip ${q.st}">${q.st === 'open' ? '待回答' : '已解決'}</span></div>
+      el.innerHTML = `<div class="h">${esc(q.nick || '同學')}<small>${q.seat ? q.seat + ' 號・' : ''}${ago(q.t)}</small><span class="chip ${q.st === 'open' && !waitingStaff(q) ? 'talk' : q.st}">${q.st !== 'open' ? '已解決' : waitingStaff(q) ? (msgsOf(q).length ? '同學追問' : '待回答') : '已回覆・對話中'}</span></div>
         <div class="tx">${esc(q.text)}</div>
-        ${q.reply ? `<div class="reply"><b>${byName(q)} 回覆</b>${esc(q.reply)}</div>` : ''}
+        <div class="thread">${threadHTML(q)}</div>
         ${teacher ? (q.st === 'open'
-          ? `<textarea placeholder="回覆或解決方案（選填）"></textarea><div class="acts"><button class="btn sm" data-r="1">已解決 +1</button><button class="btn alt sm" data-r="0">已解決</button><button class="btn alt sm" data-r="skip">刪除</button></div>`
-          : `<div class="acts"><button class="btn alt sm" data-r="edit">${q.reply ? '修改回覆' : '補充回覆'}</button></div>`) : ''}`;
+          ? `<textarea placeholder="回覆內容。按「回覆」可以繼續對話，按「已解決」就結束這題"></textarea><div class="acts"><button class="btn sm talkbtn" data-r="reply">回覆</button><button class="btn sm" data-r="1">已解決 +1</button><button class="btn alt sm" data-r="0">已解決</button><button class="btn alt sm" data-r="skip">刪除</button></div>`
+          : `<div class="acts"><button class="btn alt sm" data-r="edit">補充回覆</button></div>`) : ''}`;
       if (teacher) el.querySelectorAll('[data-r]').forEach(b => b.onclick = async () => {
         const r = b.dataset.r, ta = el.querySelector('textarea');
         if (r === 'edit') {
           el.querySelector('.acts').outerHTML = `<textarea placeholder="回覆或解決方案"></textarea><div class="acts"><button class="btn sm" data-r="save">儲存回覆</button></div>`;
-          const t2 = el.querySelector('textarea'); t2.value = q.reply || ''; t2.focus();
+          const t2 = el.querySelector('textarea'); t2.focus();
           const sv = el.querySelector('[data-r="save"]');
-          sv.onclick = async () => { if (sv.disabled) return; t2.readOnly = true; await whileBusy([sv], '儲存中…', () => api('resolve', { pin, id: q.id, reply: t2.value })).catch(() => toast('連線失敗，請再按一次')); t2.readOnly = false; t2.value = ''; el.dataset.sig = ''; refresh(); };
+          sv.onclick = async () => { if (sv.disabled || !t2.value.trim()) return; t2.readOnly = true; await whileBusy([sv], '儲存中…', () => api('reply', { pin, id: q.id, text: t2.value })).catch(() => toast('連線失敗，請再按一次')); t2.readOnly = false; t2.value = ''; el.dataset.sig = ''; refresh(); };
           return;
+        }
+        if (r === 'reply') {
+          if (b.disabled) return;
+          if (!ta || !ta.value.trim()) { toast('先在上面打回覆內容'); return; }
+          ta.readOnly = true;
+          const rr = await whileBusy([b, ...el.querySelectorAll('button')], '送出中…', () => api('reply', { pin, id: q.id, text: ta.value })).catch(() => null);
+          ta.readOnly = false; if (rr && rr.ok) ta.value = ''; else toast((rr && rr.msg) || '連線失敗，請再按一次');
+          el.dataset.sig = ''; refresh(); return;
         }
         if (r === 'skip' && !b.dataset.arm) { b.dataset.arm = 1; b.textContent = '確定刪除？'; return; }
         if (b.disabled) return;
