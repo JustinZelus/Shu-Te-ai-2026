@@ -75,6 +75,18 @@
   .term b { display: block; font-size: 16px; }
   .term span { font-size: 14px; color: #34445A; }
 
+
+  .prompt { background:#fff; border:2px solid var(--ink); border-radius:var(--radius); overflow:hidden; margin-top:14px; }
+  .prompt-head { display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--ink); color:#fff; padding:10px 14px; }
+  .prompt-head b { font-size:15px; }
+  .prompt-head small { display:block; font-size:12px; color:#C9D3E0; font-weight:400; }
+  .prompt-head .btn { background:var(--amber); color:var(--ink); font-size:16px; padding:10px 18px; flex:none; }
+  .prompt-head .btn.done { background:var(--teal); color:#fff; }
+  .prompt pre { margin:0; padding:14px 16px; white-space:pre-wrap; word-break:break-word; font-family:inherit; font-size:15px; line-height:1.7; color:var(--ink); }
+  .prompt.one pre { font-size:22px; font-weight:700; color:var(--coral); }
+  .step-tag { display:inline-block; font-size:13px; font-weight:700; background:var(--coral); color:#fff; border-radius:99px; padding:2px 10px; margin-right:6px; }
+  .tip { font-size:14px; margin:10px 0 0; color:#34445A; }
+  .sub-h { font-size:18px; margin:26px 0 4px; }
   footer { margin-top: 36px; padding: 24px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 14px; font-weight: 700; opacity: 0; transition: .2s; pointer-events: none; }
@@ -94,6 +106,7 @@
 <nav aria-label="頁面目錄">
   <div class="wrap">
     <a href="#slides">簡報</a>
+    <a href="#warmup">暖身作品</a>
     <a href="#toolbox">社群小編工具箱</a>
     <a href="#project">專案</a>
     <a href="#launch">新品上市頁</a>
@@ -125,8 +138,124 @@
     </div>
   </section>
 
+  <section id="warmup">
+    <h2><span class="num">2</span>暖身作品</h2>
+    <p class="lead">按黃色的「一鍵複製」，貼到 ChatGPT 送出就好。</p>
+
+    <h3 class="sub-h">作品 1：活動抽獎轉盤｜一句話 vs 講清楚</h3>
+
+    <div class="prompt one">
+      <div class="prompt-head"><div><b><span class="step-tag">第一份</span>一句話版</b><small>先送這個，看 AI 自己做成什麼樣子</small></div><button class="btn copy" data-target="p-one">一鍵複製</button></div>
+      <pre id="p-one">做一個抽獎轉盤</pre>
+    </div>
+
+    <p class="tip"><b>做完之後，開一個新對話</b>（左上角的新對話按鈕），再貼第二份。不開新對話的話，AI 會記得第一份，比較就不公平。</p>
+
+    <div class="prompt">
+      <div class="prompt-head"><div><b><span class="step-tag">第二份</span>完整提示詞</b><small>貼上後，把括號裡的內容改成你自己的活動</small></div><button class="btn copy" data-target="p-full">一鍵複製</button></div>
+      <pre id="p-full">你是一位幫店家設計行銷活動的網頁設計師。請用畫布（Canvas）幫我做一個可以預覽的「活動抽獎轉盤」網頁。
+
+【活動資訊】（把括號裡的內容改成你自己的活動）
+- 店家或單位：（浪花茶室，高雄樹德科大旁的手搖飲店）
+- 活動名稱：（冬季限定抽獎）
+- 參加對象：（來店消費的大學生）
+- 獎項和中獎機率，加起來要 100%：
+  （飲料免費兌換券 5%）
+  （第二杯半價 10%）
+  （免費加料 15%）
+  （10 元折價券 20%）
+  （再接再厲 10%）
+  （謝謝參加 40%）
+- 風格和配色：（溫暖可愛，橘色和米白色）
+
+【功能】
+1. 照上面的機率抽獎，不是每一格機率都一樣。轉盤下方公開列出每個獎項的機率。
+2. 獎項和機率可以在畫面上修改。機率加起來不是 100% 時要提醒我，而且不能抽。
+3. 按「開始抽獎」，轉 3 到 4 秒後慢慢停下。指針停在哪一格，結果就是哪一格。
+4. 停下後跳出中獎視窗，顯示抽中的獎項。抽中第一個獎項時，畫面灑彩帶。
+5. 有抽獎紀錄，並且可以勾選「抽中後移除」。
+
+【注意】
+- 轉盤上的每個獎項文字都要正著讀，不能倒過來。
+- 文字和背景的顏色要有足夠對比，每個字都看得清楚。
+- 畫面最上方顯示店家名稱和活動名稱。
+- 手機上也要好操作，按鈕夠大。</pre>
+    </div>
+    <p class="tip">比一比：獎項能用嗎？字看得清楚嗎？抽中的機率公平嗎？　<a href="01_暖身作品/02_抽獎轉盤_完成範例.html" target="_blank" rel="noopener">範例參考</a></p>
+
+    <h3 class="sub-h">作品 2：你被行銷了幾次？</h3>
+    <div class="prompt">
+      <div class="prompt-head"><div><b>定價心理學小遊戲</b><small>9 關內容已經寫好，直接貼上送出</small></div><button class="btn copy" data-target="p-game">一鍵複製</button></div>
+      <pre id="p-game">請用畫布（Canvas）做一個可以預覽的互動小遊戲「你被行銷了幾次？」，主題是生活中的定價和促銷手法。
+
+【玩法】
+- 一共 9 關，每關顯示一個購物情境和 2 到 3 個選項，選項要顯示價格或總金額。玩家點一個。
+- 點完後揭曉：商家希望你選哪一個、這一關的手法名稱、一兩句白話解釋，以及「你在哪裡看過」。
+- 玩家選的如果是「商家希望你選的那個」，就記一次「被行銷了」。
+- 最後顯示「你被行銷了 X 次（共 9 關）」，依次數給一句評語，再列出 9 個手法和每關結果。
+- 結果頁最後放一段話：「這些手法本身不是壞事。等你當行銷人時，記得用得誠實：原價要真的賣過、限量要真的限量、抽獎機率要公開。」
+
+【9 關內容】照下面寫，不要自己改、加或刪：
+
+1. 電影院販賣部，買爆米花：小桶 60 元、中桶 85 元、大桶 90 元。
+   商家希望你選：大桶。
+   手法：誘餌效應。中桶故意定得很接近大桶，它的任務就是讓大桶看起來超划算。
+   你在哪裡看過：電影院、手搖飲的中杯和大杯、咖啡店。
+
+2. 電影院販賣部，看熱門動畫電影：單買中爆米花加一杯大杯飲料 135 元；雙人套餐（中爆米花加兩杯大杯飲料）180 元；限定周邊套餐（雙人套餐加電影角色造型爆米花桶）599 元。
+   商家希望你選：限定周邊套餐。
+   手法：組合套餐加限定周邊。把爆米花變成收藏品，「電影限定、賣完絕版」讓你多付 400 多元買一個桶子。
+   你在哪裡看過：影城的電影周邊套餐、速食店的玩具套餐、超商集點換公仔。
+
+3. 購物網站雙 11：A 店寫「原價 3,280，雙 11 限時 1,280」，B 店直接寫「1,280」，同一副耳機，哪家感覺比較划算？
+   商家希望你選：A 店。
+   手法：錨定效應。先看到的 3,280 變成比較基準，1,280 就顯得超便宜。但那個原價，可能從來沒有人用那個價格買過。
+   你在哪裡看過：電商購物節、商品頁上被劃掉的原價。
+
+4. 同一顆行動電源，A 店賣 499 元，B 店賣 500 元，哪家感覺便宜很多？
+   商家希望你選：A 店。
+   手法：尾數定價。大腦先看第一個數字，4 開頭感覺比 5 開頭便宜一個等級，其實只差 1 元。
+   你在哪裡看過：幾乎所有標價 99、199、499 結尾的商品。
+
+5. 購物網站，襪子單雙 249 元，「任選 3 雙 599 元」。你只需要 1 雙。
+   選項：只買 1 雙 249 元；湊 3 雙 599 元。
+   商家希望你選：湊 3 雙。
+   手法：滿件優惠。平均一雙不到 200 元很划算，但你本來只要 1 雙，最後多花了 350 元。
+   你在哪裡看過：服飾店、藥妝店的「任選 3 件」、超商的「第 2 件 6 折」。
+
+6. 購物網站，購物車目前 450 元，滿 499 元免運，運費 60 元。
+   選項：直接結帳，共 510 元；加購一個 59 元的小東西湊免運，共 509 元。
+   商家希望你選：加購湊免運。
+   手法：免運門檻。為了省 60 元運費，你多買了一個原本沒打算買的東西，店家的每筆訂單金額就提高了。
+   你在哪裡看過：幾乎每個網購平台的「還差 49 元免運」提醒。
+
+7. 晚上 23:55，購物 App 推播：「00:00 限量 1,000 張，滿 1,000 折 150 元神券，搶完為止」。你今天其實沒有要買東西。
+   選項：設好鬧鐘，00:00 準時搶券；不理它，去睡覺。
+   商家希望你選：搶券。
+   手法：限時限量優惠券。先讓你覺得搶到就是賺到，搶到之後，又會為了「不要浪費這張券」去湊滿 1,000 元。
+   你在哪裡看過：電商的整點搶券、夜貓限量券、直播間的倒數搶購。
+
+8. 購物網站結帳時，兩種優惠二選一：直接打 9 折，現省 100 元；或送 100 元購物金，下次購物可以用，30 天內有效。
+   商家希望你選：送購物金。
+   手法：點數和購物金回饋。看起來一樣是 100 元，但購物金要你「下次再回來買」才用得到，而且有期限，很多人放到過期都沒用。
+   你在哪裡看過：電商的回饋點數、信用卡回饋、超商和咖啡店的會員點數。
+
+9. 手搖飲店，你只想喝一杯，一杯 60 元。店員說：「今天第二杯半價喔！」
+   選項：只買一杯 60 元；買兩杯共 90 元。
+   商家希望你選：買兩杯。
+   手法：第二件折扣。平均一杯只要 45 元看起來很便宜，但你多花了 30 元，買了一杯本來沒打算喝的。
+   你在哪裡看過：手搖飲、超商的第二件折扣、速食店的買一送一。
+
+【設計】
+- 風格活潑、適合大學生，手機上也好操作。
+- 畫面上方顯示目前是第幾關，以及進度條。
+- 揭曉時，用不同顏色標出「商家希望你選的那個」和「你選的那個」。</pre>
+    </div>
+    <p class="tip"><a href="01_暖身作品/04_定價心理學小遊戲_完成範例.html" target="_blank" rel="noopener">範例參考</a></p>
+  </section>
+
   <section id="toolbox">
-    <h2><span class="num">2</span>社群小編工具箱</h2>
+    <h2><span class="num">3</span>社群小編工具箱</h2>
     <p class="lead">一文多用、留言回覆、內容日曆。可以直接打開用，也可以下載 MD 檔，貼給任何 AI 重建一份自己的。</p>
     <div class="grid">
       <div class="card">
@@ -134,7 +263,7 @@
         <h3>直接打開使用</h3>
         <p>資料只存在你自己的瀏覽器裡，換電腦就不見了。</p>
         <div class="btns">
-          <a class="btn" href="01_社群小編工具箱/01_社群小編工具箱_網頁版.html" target="_blank" rel="noopener">打開工具箱</a>
+          <a class="btn" href="02_社群小編工具箱/01_社群小編工具箱_網頁版.html" target="_blank" rel="noopener">打開工具箱</a>
         </div>
       </div>
       <div class="card">
@@ -142,15 +271,15 @@
         <h3>把工具帶走</h3>
         <p>把 MD 檔貼給 Gemini、Claude 或你自己的 ChatGPT，說「請照這份檔案做出工具」。</p>
         <div class="btns">
-          <button class="btn copy" data-src="01_社群小編工具箱/02_社群小編工具箱_帶走用.md">複製內容</button>
-          <a class="btn alt" href="01_社群小編工具箱/02_社群小編工具箱_帶走用.md" download="社群小編工具箱.md">下載</a>
+          <button class="btn copy" data-src="02_社群小編工具箱/02_社群小編工具箱_帶走用.md">一鍵複製</button>
+          <a class="btn alt" href="02_社群小編工具箱/02_社群小編工具箱_帶走用.md" download="社群小編工具箱.md">下載</a>
         </div>
       </div>
     </div>
   </section>
 
   <section id="project">
-    <h2><span class="num">3</span>做一個專屬小編助手（ChatGPT 專案）</h2>
+    <h2><span class="num">4</span>做一個專屬小編助手（ChatGPT 專案）</h2>
     <p class="lead">一件事一個專案。把店家資料放進專案，AI 回答才有根據。</p>
     <div class="grid">
       <div class="card">
@@ -158,8 +287,8 @@
         <h3>浪花茶室小編助手</h3>
         <p>建專案的步驟、專案指示範本、回覆範本、測試題。</p>
         <div class="btns">
-          <button class="btn copy" data-src="02_專屬小編助手/01_浪花茶室小編助手_建專案教學.md">複製內容</button>
-          <a class="btn alt" href="02_專屬小編助手/01_浪花茶室小編助手_建專案教學.md" download="浪花茶室小編助手.md">下載</a>
+          <button class="btn copy" data-src="03_專屬小編助手/01_浪花茶室小編助手_建專案教學.md">一鍵複製</button>
+          <a class="btn alt" href="03_專屬小編助手/01_浪花茶室小編助手_建專案教學.md" download="浪花茶室小編助手.md">下載</a>
         </div>
       </div>
       <div class="card">
@@ -167,14 +296,14 @@
         <h3>浪花茶室新品資訊</h3>
         <p>示範「同一個問題問兩次」：上傳這份之後，AI 就答得出新品的事。</p>
         <div class="btns">
-          <a class="btn" href="02_專屬小編助手/02_浪花茶室新品資訊_上傳到專案.md" download="浪花茶室新品資訊.md">下載</a>
+          <a class="btn" href="03_專屬小編助手/02_浪花茶室新品資訊_上傳到專案.md" download="浪花茶室新品資訊.md">下載</a>
         </div>
       </div>
     </div>
   </section>
 
   <section id="launch">
-    <h2><span class="num">4</span>做一個新品上市頁</h2>
+    <h2><span class="num">5</span>做一個新品上市頁</h2>
     <p class="lead">文案、圖片、影片、網站，一個人加 AI 完成一檔行銷活動。浪花茶室是虛構品牌，資料都是範例。</p>
     <div class="grid">
       <div class="card">
@@ -182,8 +311,8 @@
         <h3>新品上市頁素材包</h3>
         <p>每一則提示詞都照「角色、對象、目的、格式」寫，附範例答案和小技巧。</p>
         <div class="btns">
-          <button class="btn copy" data-src="03_新品上市頁/01_新品上市頁素材包.md">複製內容</button>
-          <a class="btn alt" href="03_新品上市頁/01_新品上市頁素材包.md" download="浪花茶室新品上市頁素材包.md">下載</a>
+          <button class="btn copy" data-src="04_新品上市頁/01_新品上市頁素材包.md">一鍵複製</button>
+          <a class="btn alt" href="04_新品上市頁/01_新品上市頁素材包.md" download="浪花茶室新品上市頁素材包.md">下載</a>
         </div>
       </div>
       <div class="card">
@@ -191,8 +320,8 @@
         <h3>一次做完版</h3>
         <p>文案已經定稿，連同 3 張圖和 1 支影片一起丟給 AI，請它直接做網站。</p>
         <div class="btns">
-          <button class="btn copy" data-src="03_新品上市頁/02_新品上市頁_一次做完.md">複製內容</button>
-          <a class="btn alt" href="03_新品上市頁/02_新品上市頁_一次做完.md" download="熔岩可可新品上市頁_一次做完.md">下載</a>
+          <button class="btn copy" data-src="04_新品上市頁/02_新品上市頁_一次做完.md">一鍵複製</button>
+          <a class="btn alt" href="04_新品上市頁/02_新品上市頁_一次做完.md" download="熔岩可可新品上市頁_一次做完.md">下載</a>
         </div>
       </div>
       <div class="card dark">
@@ -205,19 +334,19 @@
       </div>
     </div>
     <div class="video">
-      <video src="03_新品上市頁/03_熔岩可可宣傳影片.mp4" poster="03_新品上市頁/04_熔岩可可影片封面_網頁用.jpg" controls muted loop playsinline preload="none"></video>
+      <video src="04_新品上市頁/03_熔岩可可宣傳影片.mp4" poster="04_新品上市頁/04_熔岩可可影片封面_網頁用.jpg" controls muted loop playsinline preload="none"></video>
       <div>
         <h3>熔岩可可宣傳影片</h3>
         <p>Gemini 生成，10 秒直式。做網站時可以一起上傳。</p>
         <div class="btns">
-          <a class="btn alt" href="03_新品上市頁/03_熔岩可可宣傳影片.mp4" download="熔岩可可宣傳影片.mp4">下載影片</a>
+          <a class="btn alt" href="04_新品上市頁/03_熔岩可可宣傳影片.mp4" download="熔岩可可宣傳影片.mp4">下載影片</a>
         </div>
       </div>
     </div>
   </section>
 
   <section id="homework">
-    <h2><span class="num">5</span>回家挑戰：讓 AI 當你的行銷分析師</h2>
+    <h2><span class="num">6</span>回家挑戰：讓 AI 當你的行銷分析師</h2>
     <p class="lead">用自己的電腦安裝 Codex 或 Claude Code，讓 AI 直接打開資料夾，清理 8,600 筆訂單、算數字、做圖表、寫上市企劃。</p>
     <div class="grid">
       <div class="card dark">
@@ -225,7 +354,7 @@
         <h3>浪花茶室行銷分析練習包</h3>
         <p>解壓縮後先看「先看我.md」。做完再打開「對答案.md」，看你的 AI 有沒有算對。</p>
         <div class="btns">
-          <a class="btn" href="04_回家挑戰/浪花茶室行銷分析練習包.zip" download="浪花茶室行銷分析練習包.zip">下載練習包</a>
+          <a class="btn" href="05_回家挑戰/浪花茶室行銷分析練習包.zip" download="浪花茶室行銷分析練習包.zip">下載練習包</a>
         </div>
       </div>
       <div class="card">
@@ -241,7 +370,7 @@
   </section>
 
   <section id="terms">
-    <h2><span class="num">6</span>今天聽到的名詞</h2>
+    <h2><span class="num">7</span>今天聽到的名詞</h2>
     <p class="lead">記不住沒關係，回來查就好。</p>
     <div class="terms">
       <div class="term"><b>提示詞</b><span>給 AI 的指令。寫清楚角色、對象、目的、格式，答案就差很多。</span></div>
@@ -291,9 +420,13 @@
     btn.addEventListener('click', async () => {
       const label = btn.textContent;
       try {
-        const res = await fetch(btn.dataset.src, { cache: 'no-cache' });
-        if (!res.ok) throw new Error(res.status);
-        await copyText(await res.text());
+        let text = btn.dataset.target ? document.getElementById(btn.dataset.target).textContent : btn.dataset.text;
+        if (!text) {
+          const res = await fetch(btn.dataset.src, { cache: 'no-cache' });
+          if (!res.ok) throw new Error(res.status);
+          text = await res.text();
+        }
+        await copyText(text);
         btn.textContent = '已複製';
         btn.classList.add('done');
         show('已複製，可以貼到 ChatGPT 了');

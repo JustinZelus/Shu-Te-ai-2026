@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>你被行銷了幾次？</title>
+<style>
+  :root { --ink:#1B2A41; --coral:#FF6B5B; --teal:#17998C; --amber:#FFC24B; --tint:#EEF2F7; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif; color:var(--ink); background:var(--ink); min-height:100vh; }
+  .wrap { max-width:640px; margin:0 auto; padding:28px 16px 40px; }
+  .top { display:flex; justify-content:space-between; align-items:center; color:#fff; margin-bottom:14px; }
+  .top b { font-size:15px; white-space:nowrap; }
+  .meter { display:flex; gap:4px; }
+  .meter i { width:18px; height:8px; border-radius:4px; background:rgba(255,255,255,.2); }
+  .meter i.on { background:var(--amber); }
+  .card { background:#fff; border-radius:20px; padding:24px 22px; box-shadow:0 8px 30px rgba(0,0,0,.25); }
+  .tag { display:inline-block; font-size:13px; font-weight:700; background:var(--tint); padding:3px 10px; border-radius:99px; color:#5B6B80; }
+  h1 { font-size:clamp(28px,7vw,40px); margin:10px 0 6px; line-height:1.2; }
+  h2 { font-size:21px; margin:10px 0 18px; line-height:1.4; }
+  p { line-height:1.7; }
+  .opts { display:grid; gap:10px; }
+  .opt { font:inherit; text-align:left; border:2px solid #D9E1EA; background:#fff; border-radius:14px; padding:14px 16px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:17px; font-weight:700; color:var(--ink); transition:.15s; }
+  .opt:hover:not(:disabled) { border-color:var(--ink); transform:translateY(-1px); }
+  .opt small { font-weight:400; color:#5B6B80; font-size:14px; }
+  .opt .price { font-size:20px; color:var(--coral); white-space:nowrap; }
+  .opt:disabled { cursor:default; }
+  .opt.picked { border-color:var(--ink); background:var(--tint); }
+  .opt.target { box-shadow:inset 0 0 0 2px var(--amber); }
+  .reveal { margin-top:18px; border-radius:14px; padding:16px; background:#FFF6DF; display:none; animation:up .3s ease; }
+  .reveal.show { display:block; }
+  .reveal .verdict { font-weight:800; font-size:17px; margin-bottom:4px; }
+  .reveal .verdict.hit { color:var(--coral); }
+  .reveal .verdict.miss { color:var(--teal); }
+  .reveal .name { font-weight:800; font-size:20px; margin:6px 0 4px; }
+  .reveal p { margin:0; font-size:15px; }
+  .reveal p.seen { margin-top:8px; color:#5B6B80; }
+  .ethic { margin-top:18px; background:var(--ink); color:#fff; border-radius:14px; padding:14px 16px; font-size:15px; line-height:1.7; }
+  .btn { font:inherit; font-size:17px; font-weight:700; border:0; border-radius:999px; padding:12px 28px; cursor:pointer; background:var(--coral); color:#fff; margin-top:18px; }
+  .btn.dark { background:var(--ink); }
+  .score { font-size:64px; font-weight:800; color:var(--coral); line-height:1; margin:8px 0; }
+  .list { list-style:none; padding:0; margin:16px 0 0; display:grid; gap:8px; }
+  .list li { background:var(--tint); border-radius:12px; padding:10px 14px; display:flex; justify-content:space-between; gap:10px; font-size:15px; }
+  .list li b { white-space:nowrap; }
+  .list li span.hit { color:var(--coral); font-weight:700; white-space:nowrap; }
+  .list li span.miss { color:var(--teal); font-weight:700; white-space:nowrap; }
+  @keyframes up { from{ opacity:0; transform:translateY(6px) } to{ opacity:1; transform:none } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><b id="progress">定價心理學小遊戲</b><div class="meter" id="meter" aria-hidden="true"></div></div>
+  <div class="card" id="card"></div>
+</div>
+<script>
+const LEVELS = [
+  { scene:'電影院販賣部', q:'買爆米花，你會選哪一桶？',
+    opts:[['小桶','',60],['中桶','',85],['大桶','',90]], target:2,
+    name:'誘餌效應', why:'中桶故意定得很接近大桶，它的任務就是讓大桶看起來超划算。', seen:'電影院、手搖飲的中杯和大杯、咖啡店' },
+  { scene:'電影院販賣部', q:'看熱門動畫電影，你會買哪一組？',
+    opts:[['單買','中爆米花＋大杯飲料',135],['雙人套餐','中爆米花＋兩杯大杯飲料',180],['限定周邊套餐','雙人套餐＋電影角色造型爆米花桶',599]], target:2,
+    name:'組合套餐＋限定周邊', why:'把爆米花變成收藏品，「電影限定、賣完絕版」讓你多付 400 多元買一個桶子。', seen:'影城的電影周邊套餐、速食店的玩具套餐、超商集點換公仔' },
+  { scene:'購物網站雙 11', q:'同一副耳機，哪一家感覺比較划算？',
+    opts:[['A 店','原價 3,280，雙 11 限時',1280],['B 店','售價',1280]], target:0,
+    name:'錨定效應', why:'先看到的 3,280 變成比較基準，1,280 就顯得超便宜。但那個原價，可能從來沒有人用那個價格買過。', seen:'電商購物節、商品頁上被劃掉的原價' },
+  { scene:'買行動電源', q:'同一顆行動電源，哪一家感覺便宜很多？',
+    opts:[['A 店','',499],['B 店','',500]], target:0,
+    name:'尾數定價', why:'大腦先看第一個數字，4 開頭感覺比 5 開頭便宜一個等級，其實只差 1 元。', seen:'幾乎所有標價 99、199、499 結尾的商品' },
+  { scene:'購物網站', q:'襪子單雙 249 元，「任選 3 雙 599 元」。你只需要 1 雙，你會怎麼買？',
+    opts:[['只買 1 雙','',249],['湊 3 雙','任選 3 雙優惠',599]], target:1,
+    name:'滿件優惠', why:'平均一雙不到 200 元很划算，但你本來只要 1 雙，最後多花了 350 元。', seen:'服飾店、藥妝店的「任選 3 件」、超商的「第 2 件 6 折」' },
+  { scene:'網購結帳', q:'購物車目前 450 元，滿 499 元免運，運費 60 元。你會怎麼做？',
+    opts:[['直接結帳','含運費 60 元',510],['加購一個 59 元的小東西','湊到免運',509]], target:1,
+    name:'免運門檻', why:'為了省 60 元運費，你多買了一個原本沒打算買的東西，店家的每筆訂單金額就提高了。', seen:'幾乎每個網購平台的「還差 49 元免運」提醒' },
+  { scene:'晚上 23:55', q:'購物 App 推播：「00:00 限量 1,000 張，滿 1,000 折 150 元神券，搶完為止」。你今天其實沒有要買東西。',
+    opts:[['設好鬧鐘，00:00 準時搶券','',null],['不理它，去睡覺','',null]], target:0,
+    name:'限時限量優惠券', why:'先讓你覺得搶到就是賺到，搶到之後，又會為了「不要浪費這張券」去湊滿 1,000 元。', seen:'電商的整點搶券、夜貓限量券、直播間的倒數搶購' },
+  { scene:'網購結帳', q:'兩種優惠二選一，你選哪一個？',
+    opts:[['直接打 9 折','現省 100 元',null],['送 100 元購物金','下次購物可用，30 天內有效',null]], target:1,
+    name:'點數和購物金回饋', why:'看起來一樣是 100 元，但購物金要你「下次再回來買」才用得到，而且有期限，很多人放到過期都沒用。', seen:'電商的回饋點數、信用卡回饋、超商和咖啡店的會員點數' },
+  { scene:'手搖飲店', q:'你只想喝一杯。店員說：「今天第二杯半價喔！」',
+    opts:[['只買一杯','',60],['買兩杯','第二杯半價',90]], target:1,
+    name:'第二件折扣', why:'平均一杯只要 45 元看起來很便宜，但你多花了 30 元，買了一杯本來沒打算喝的。', seen:'手搖飲、超商的第二件折扣、速食店的買一送一' },
+];
+let i = 0, hits = [];
+const card = document.getElementById('card');
+const meter = document.getElementById('meter');
+meter.innerHTML = LEVELS.map(()=>'<i></i>').join('');
+
+function setMeter() { [...meter.children].forEach((m,k)=>m.classList.toggle('on', k < i)); }
+
+function intro() {
+  document.getElementById('progress').textContent = '定價心理學小遊戲';
+  card.innerHTML = `<span class="tag">9 關｜約 3 分鐘</span>
+    <h1>你被行銷了幾次？</h1>
+    <p>每一關都是日常購物的情境，憑直覺選就好。選完會揭曉商家用了什麼手法。</p>
+    <button class="btn" id="go">開始</button>`;
+  document.getElementById('go').onclick = () => { i = 0; hits = []; level(); };
+}
+
+function level() {
+  setMeter();
+  const L = LEVELS[i];
+  document.getElementById('progress').textContent = `第 ${i+1} 關 / ${LEVELS.length}`;
+  card.innerHTML = `<span class="tag">${L.scene}</span><h2>${L.q}</h2>
+    <div class="opts">${L.opts.map(([a,b,p],k)=>`<button class="opt" data-k="${k}"><span>${a}${b?`<br><small>${b}</small>`:''}</span>${p==null?'':`<span class="price">${p.toLocaleString()} 元</span>`}</button>`).join('')}</div>
+    <div class="reveal" id="rev"></div>`;
+  card.querySelectorAll('.opt').forEach(btn => btn.onclick = () => choose(+btn.dataset.k));
+}
+
+function choose(k) {
+  const L = LEVELS[i], hit = k === L.target;
+  hits.push(hit);
+  card.querySelectorAll('.opt').forEach((b,n) => { b.disabled = true; if (n===k) b.classList.add('picked'); if (n===L.target) b.classList.add('target'); });
+  const rev = document.getElementById('rev');
+  rev.innerHTML = `<div class="verdict ${hit?'hit':'miss'}">${hit?'你被行銷了！':'你沒有上當！'}</div>
+    <div>商家希望你選「${L.opts[L.target][0]}」</div>
+    <div class="name">${L.name}</div><p>${L.why}</p><p class="seen"><b>你在哪裡看過：</b>${L.seen}</p>
+    <button class="btn dark" id="next">${i < LEVELS.length-1 ? '下一關' : '看結果'}</button>`;
+  rev.classList.add('show');
+  document.getElementById('next').onclick = () => { i++; i < LEVELS.length ? level() : result(); };
+  document.getElementById('next').focus();
+}
+
+function result() {
+  setMeter();
+  const n = hits.filter(Boolean).length;
+  const msg = n >= 7 ? '你是商家最愛的顧客，錢包要顧好。' : n >= 4 ? '一半一半，你已經開始看穿套路了。' : '很冷靜！看穿了大部分的套路。';
+  document.getElementById('progress').textContent = '結果';
+  card.innerHTML = `<span class="tag">結果</span>
+    <div>你被行銷了</div><div class="score">${n} 次</div><p>共 ${LEVELS.length} 關。${msg}</p>
+    <ul class="list">${LEVELS.map((L,k)=>`<li><b>${k+1}. ${L.name}</b><span class="${hits[k]?'hit':'miss'}">${hits[k]?'被行銷了':'沒上當'}</span></li>`).join('')}</ul>
+    <div class="ethic">這些手法本身不是壞事。等你當行銷人時，記得用得誠實：原價要真的賣過、限量要真的限量、抽獎機率要公開。</div>
+    <button class="btn" id="again">再玩一次</button>`;
+  document.getElementById('again').onclick = intro;
+}
+intro();
+</script>
+</body>
+</html>
