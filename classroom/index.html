@@ -228,9 +228,9 @@ function core(db, p, now, PIN, TA_PIN) {
   }
   if (a === 'state') return view();
   if (a === 'join') {
-    var sid = String(p.sid || '').trim().toUpperCase(), nick = String(p.nick || '').trim();
-    if (!/^[A-Z0-9]{4,12}$/.test(sid)) return { ok: false, msg: '學號格式不對（英文字母或數字，4 到 12 碼）' };
-    if (nick.length < 1 || nick.length > 8) return { ok: false, msg: '名字請填 1 到 8 個字' };
+    var sid = String(p.sid || '').trim().toUpperCase().slice(0, 40), nick = String(p.nick || '').trim().slice(0, 30);
+    if (!sid) return { ok: false, msg: '請填學號' };
+    if (!nick) return { ok: false, msg: '請填名字' };
     if (S[sid] && S[sid].token !== p.token) return { ok: false, msg: '這個學號已經簽到了。換手機的話，請舉手找老師' };
     var seat = S[sid] ? S[sid].seat : 0;
     if (!seat) { for (var i = 1; i <= MAXSEAT; i++) if (!bySeat(i)) { seat = i; break; } }
@@ -482,7 +482,10 @@ function drawPanel() {
   const row = myRow();
   if (!me || (state && !row)) {
     if (me && state && !row) { me = null; store.d('cls-me'); }
-    panel.innerHTML = `<div class="card"><label class="field"><span>學號</span><input id="sid" inputmode="latin" autocomplete="off" placeholder="例如 B1234567"></label><label class="field"><span>名字（可以用暱稱，會顯示在教室裡）</span><input id="nick" maxlength="8" autocomplete="off" placeholder="例如 小明"></label><button class="btn block" id="join">簽到，入座</button><p class="msg" id="msg"></p><p class="hint">簽到後會有一個角色坐進教室。上課舉手、發問都會記錄互動次數。</p></div>`;
+    // 表單已經在畫面上就不要重畫，不然輪詢會把打到一半的學號、名字清掉
+    if (panel.dataset.mode === 'join' && document.getElementById('sid')) return;
+    panel.dataset.mode = 'join'; delete panel.dataset.sig;
+    panel.innerHTML = `<div class="card"><label class="field"><span>學號</span><input id="sid" autocomplete="off" autocapitalize="characters" placeholder="例如 B1234567"></label><label class="field"><span>名字（可以用暱稱，會顯示在教室裡）</span><input id="nick" autocomplete="off" placeholder="例如 小明"></label><button class="btn block" id="join">簽到，入座</button><p class="msg" id="msg"></p><p class="hint">簽到後會有一個角色坐進教室。上課舉手、發問都會記錄互動次數。</p></div>`;
     document.getElementById('join').onclick = join;
     return;
   }
