@@ -283,32 +283,70 @@
 
   <section id="toolbox">
     <h2><span class="num">4</span>當一天社群小編</h2>
-    <p class="lead">先選一個你有興趣的主題，用兩三輪提示詞做出自己的小編工具，再存成 MD 檔帶走。完成範例可以直接打開用。</p>
+    <p class="lead">先在左側選單建一個專案，名稱寫你的主題，在專案裡開新對話。下面一次複製一段，照順序貼：每一輪送出後等它做完，每個功能都按一次，再貼下一輪。</p>
+    <div class="prompt">
+      <div class="prompt-head"><div><b><span class="step-tag">第 1 輪</span>先做出能用的版本</b><small>只要改第一行，寫上你的主題</small></div><button class="btn copy" data-target="p-r1">一鍵複製</button></div>
+      <pre id="p-r1">我的主題：（在這裡寫你的主題，例如咖啡店、房仲）
+下面的提示詞用飲料店當範例，請先換成適合我主題的版本（品牌名稱、讀者、常見問題都幫我想好），再直接照著做。
+
+請用畫布做一個「社群小編工具」網頁。我是（浪花茶室，高雄樹德科大旁的手搖飲店）的小編，讀者是（附近的大學生）。先做兩個功能：
+1. 一文多用：填「要宣傳什麼、時間、讀者」，產生一段給 ChatGPT 的提示詞，請它寫成 IG、Threads、FB、限動四個版本，每版前面加【平台】標題；把回答貼回來，自動分成四欄，各自可以複製。
+2. 留言回覆範本：放 6 則常被問的問題和回覆，輸入留言者名字會自動帶入，點一下就複製。
+資料存在瀏覽器就好，不要登入，不要收集個資。</pre>
+    </div>
+    <p class="tip">每一輪做完，檢查三件事：功能夠不夠用、好不好用、手機上好用嗎。發現問題，一次具體講一兩件，再改一輪。</p>
+    <div class="prompt">
+      <div class="prompt-head"><div><b><span class="step-tag">第 2 輪</span>把功能補細</b><small>直接貼，不用改</small></div><button class="btn copy" data-target="p-r2">一鍵複製</button></div>
+      <pre id="p-r2">很好，請保留現在的功能，再加兩個：
+3. 內容日曆：月曆格子，點日期可以新增貼文主題、選平台、勾選已發布。
+4. 生圖提示詞：用一文多用填的資料，產生兩段生圖提示詞，各有複製按鈕：IG 貼文圖（直式 4:5），和限動圖（直式 9:16，上下留空，不要放字）。
+如果這兩個功能不適合我的主題，請換成更適合的，並告訴我換了什麼。
+其他地方不要改。</pre>
+    </div>
+    <div class="prompt">
+      <div class="prompt-head"><div><b><span class="step-tag">第 3 輪</span>好用，手機也要好用</b><small>直接貼，不用改</small></div><button class="btn copy" data-target="p-r3">一鍵複製</button></div>
+      <pre id="p-r3">請保留所有功能，幫我改得更好用：
+1. 手機打開時，改成一欄往下排，不用左右滑；平板和電腦也不要跑版（RWD）。
+2. 按鈕和字都要夠大，手指點得到、眼睛看得清楚；字和背景的顏色要分得清楚。
+3. 每個功能上面加一行說明，第一次用的人也知道下一步要做什麼。
+4. 按下複製後，跳出「已複製」的提示。
+改完告訴我，你改了哪些地方。</pre>
+    </div>
+    <div class="prompt">
+      <div class="prompt-head"><div><b><span class="step-tag">檢查</span>請 AI 自己測一遍</b><small>測試清單不用自己列</small></div><button class="btn copy" data-target="p-r-test">一鍵複製</button></div>
+      <pre id="p-r-test">請你當測試人員，自己想要測哪些項目，把這個工具的每個功能都測一遍，手機上好不好用也要看。結果用表格告訴我：測了什麼、有沒有通過。沒通過的直接修好，修完再測一次。</pre>
+    </div>
+    <div class="prompt">
+      <div class="prompt-head"><div><b><span class="step-tag">帶走</span>存成 MD 檔</b><small>在同一個對話裡貼上，下載後寄給自己或存雲端</small></div><button class="btn copy" data-target="p-r-save">一鍵複製</button></div>
+      <pre id="p-r-save">請把我們在這個對話裡做的作品，整理成一份 Markdown（.md）檔案讓我下載，檔名用作品名稱。內容包含：
+1. 名稱和用途
+2. 功能清單（網站的話，寫有哪些區塊）
+3. 使用步驟
+4. 完整的 HTML 程式碼，放在一個程式碼區塊，要能直接執行
+5. 這一版改了哪些地方（版本紀錄）
+6. 最上面放給其他 AI 的指令：「請把下面的程式碼做成可以預覽的網頁，功能和外觀都不要改。」
+不要放任何個人資料。</pre>
+    </div>
+    <div class="prompt">
+      <div class="prompt-head"><div><b><span class="step-tag">以後</span>換哪個 AI 都能接著改</b><small>上傳 MD 檔，括號換成你要改的地方</small></div><button class="btn copy" data-target="p-r-maint">一鍵複製</button></div>
+      <pre id="p-r-maint">這是我的 MD 檔（附件）。請先照它把作品做出來，再幫我改：（寫你要改的地方）。其他功能不要改。改完再整理成一份新的 MD 檔給我。</pre>
+    </div>
     <div class="grid">
-      <div class="card dark">
-        <div class="meta">照順序做</div>
-        <h3>做自己的小編工具：迭代提示詞</h3>
-        <p>選主題 → 第 1 輪 → 第 2 輪 → 第 3 輪 → 存成 MD 檔，還有以後怎麼繼續改。</p>
-        <div class="btns">
-          <button class="btn copy" data-src="02_社群小編工具箱/03_做自己的小編工具_迭代提示詞.md">一鍵複製</button>
-          <a class="btn alt" href="02_社群小編工具箱/03_做自己的小編工具_迭代提示詞.md" download="做自己的小編工具_迭代提示詞.md">下載</a>
-        </div>
-      </div>
       <div class="card">
         <div class="meta">完成範例</div>
         <h3>社群小編工具箱</h3>
         <p>一文多用（五個版本）、貼文圖和限動圖的生圖提示詞、留言回覆、內容日曆。資料只存在你自己的瀏覽器裡。</p>
         <div class="btns">
           <a class="btn" href="02_社群小編工具箱/01_社群小編工具箱_網頁版.html" target="_blank" rel="noopener">打開工具箱</a>
+          <a class="btn alt" href="02_社群小編工具箱/02_社群小編工具箱_帶走用.md" download="社群小編工具箱.md">下載 MD 檔</a>
         </div>
       </div>
       <div class="card">
-        <div class="meta">MD 檔</div>
-        <h3>完成範例帶走用</h3>
-        <p>把 MD 檔貼給 Gemini、Claude 或你自己的 ChatGPT，說「請照這份檔案做出工具」。</p>
+        <div class="meta">整份說明</div>
+        <h3>迭代提示詞完整版</h3>
+        <p>上面每一段的完整說明、各主題範例、卡住了怎麼說。回家看用，不要整份貼給 AI。</p>
         <div class="btns">
-          <button class="btn copy" data-src="02_社群小編工具箱/02_社群小編工具箱_帶走用.md">一鍵複製</button>
-          <a class="btn alt" href="02_社群小編工具箱/02_社群小編工具箱_帶走用.md" download="社群小編工具箱.md">下載</a>
+          <a class="btn alt" href="02_社群小編工具箱/03_做自己的小編工具_迭代提示詞.md" download="做自己的小編工具_迭代提示詞.md">下載</a>
         </div>
       </div>
     </div>
@@ -316,17 +354,57 @@
 
   <section id="launch">
     <h2><span class="num">5</span>幫你的主題做形象網站</h2>
-    <p class="lead">接著小編的主題做：房仲做賣房網站、代購做代購網站、吃播做美食網站。示範用飲料店的新品上市頁，浪花茶室是虛構品牌，資料都是範例。</p>
+    <p class="lead">接著小編的主題做：房仲做賣房網站、代購做代購網站、吃播做美食網站。形象網站就是在建立品牌形象，要有你自己的風格和特色。</p>
+    <p class="lead">在同一個專案裡開新對話，照順序一次貼一段。示範用飲料店，換成你的主題也不用改提示詞。</p>
+    <div class="prompt">
+      <div class="prompt-head"><div><b><span class="step-tag">步驟 1</span>先把資料給 AI</b><small>只要改第一行，寫上你的主題</small></div><button class="btn copy" data-target="p-w1">一鍵複製</button></div>
+      <pre id="p-w1">我的主題：（在這裡寫你的主題，例如咖啡店、房仲）
+下面是飲料店的範例資料。如果我的主題不是飲料店，請照同樣的格式，幫我編一份適合我主題的虛構資料。
+接下來的問題都以這份資料為準，資料裡沒有的不要自己編：
+品牌：浪花茶室（高雄在地手搖飲）
+新品：熔岩可可，12/20 上市
+價格：中杯 60 元、大杯 70 元
+特色：屏東可可、巧克力醬、鮮奶、棉花糖
+上市優惠：12/20–12/22 每天前 100 名買一送一</pre>
+    </div>
+    <div class="prompt">
+      <div class="prompt-head"><div><b><span class="step-tag">步驟 2</span>寫網站文案</b><small>直接貼。AI 給選項，挑一組告訴它</small></div><button class="btn copy" data-target="p-w2">一鍵複製</button></div>
+      <pre id="p-w2">請照上面的資料，用適合我主題的角色、對象、目的，寫網站需要的 6 段文案：
+1. 主標題＋副標題（給我 3 組選）
+2. 介紹（80 字以內，口語、親切）
+3. 三個賣點
+4. 優惠或重點資訊
+5. 常見問題 4 題
+6. 按鈕文字（給我 3 個選）</pre>
+    </div>
+    <div class="prompt">
+      <div class="prompt-head"><div><b><span class="step-tag">步驟 3</span>生圖片</b><small>直接貼，一張生完再生下一張</small></div><button class="btn copy" data-target="p-w3">一鍵複製</button></div>
+      <pre id="p-w3">請幫我想三張適合我主題的網站圖片：一張橫式主視覺、一張直式情境照、一張正方形。先告訴我三張的畫面，我說可以再一張一張生。圖上不要有任何文字。</pre>
+    </div>
+    <div class="prompt">
+      <div class="prompt-head"><div><b><span class="step-tag">步驟 4</span>做成網站</b><small>有網站功能的直接貼；學校帳號把 @Sites 換成「請用畫布」，最後一句改成「給我預覽」</small></div><button class="btn copy" data-target="p-w4">一鍵複製</button></div>
+      <pre id="p-w4">@Sites 請用這個對話裡的資料、我選好的文案和圖片，做一個符合我主題的一頁式形象網站，有我自己品牌的風格。
+區塊：主視覺、介紹、三個賣點、優惠或重點資訊、常見問題、聯絡資訊和一個行動按鈕。
+有上傳影片的話，自動靜音播放、循環。手機優先。不要做購物車、付款或收集個資的表單。
+完成後部署發布，給我公開網址。</pre>
+    </div>
+    <div class="prompt">
+      <div class="prompt-head"><div><b><span class="step-tag">檢查</span>發布前請 AI 自己測一遍</b><small>測試清單不用自己列</small></div><button class="btn copy" data-target="p-w-test">一鍵複製</button></div>
+      <pre id="p-w-test">這個網站要發布了。請你當測試人員，自己想要測哪些項目，一項一項檢查：每個按鈕和連結、資料有沒有寫錯、手機上好不好用、有沒有放到個資。
+結果用表格告訴我：測了什麼、有沒有通過。沒通過的直接修好，修完再測一次。</pre>
+    </div>
+    <div class="prompt">
+      <div class="prompt-head"><div><b><span class="step-tag">帶走</span>存成 MD 檔</b><small>串聯整合會用到</small></div><button class="btn copy" data-target="p-w-save">一鍵複製</button></div>
+      <pre id="p-w-save">請把我們在這個對話裡做的作品，整理成一份 Markdown（.md）檔案讓我下載，檔名用作品名稱。內容包含：
+1. 名稱和用途
+2. 功能清單（網站的話，寫有哪些區塊）
+3. 使用步驟
+4. 完整的 HTML 程式碼，放在一個程式碼區塊，要能直接執行
+5. 這一版改了哪些地方（版本紀錄）
+6. 最上面放給其他 AI 的指令：「請把下面的程式碼做成可以預覽的網頁，功能和外觀都不要改。」
+不要放任何個人資料。</pre>
+    </div>
     <div class="grid">
-      <div class="card dark">
-        <div class="meta">換成你的主題</div>
-        <h3>形象網站提示詞</h3>
-        <p>給資料、寫文案、生圖、做成網站、發布前檢查、存成 MD 檔，每一步都附其他主題的寫法。</p>
-        <div class="btns">
-          <button class="btn copy" data-src="04_新品上市頁/00_形象網站_換成你的主題.md">一鍵複製</button>
-          <a class="btn alt" href="04_新品上市頁/00_形象網站_換成你的主題.md" download="形象網站_換成你的主題.md">下載</a>
-        </div>
-      </div>
       <div class="card">
         <div class="meta">飲料店示範｜一步一步做</div>
         <h3>新品上市頁素材包</h3>
@@ -369,13 +447,39 @@
   <section id="join">
     <h2><span class="num">6</span>有時間再做：把作品串成一個網站</h2>
     <p class="lead">轉盤放到前台當促銷活動，小編工具變成店家後台；小編寫的公告，會出現在官網的「最新消息」。上傳三個 MD 檔，貼一段提示詞。</p>
+    <div class="prompt">
+      <div class="prompt-head"><div><b><span class="step-tag">第 1 輪</span>上傳三個 MD 檔，貼上這段</b><small>形象網站、抽獎轉盤、社群小編工具的 MD 檔</small></div><button class="btn copy" data-target="p-j1">一鍵複製</button></div>
+      <pre id="p-j1">我上傳了三個 MD 檔：形象網站、抽獎轉盤、社群小編工具。請用畫布把它們整合成同一個網站，用同一套配色和字體，看起來像同一個品牌。
+
+前台（給客人）：
+1. 首頁：形象網站原本的內容，文案不要改。
+2. 首頁加一個「最新消息」區塊，顯示最新的 3 則公告（標題、日期、內容）。
+3. 「抽獎活動」頁：放抽獎轉盤，當促銷活動；首頁放一個按鈕導過去。
+4. 上方選單：首頁、最新消息、抽獎活動。
+
+後台（給店家）：
+1. 頁尾放小字入口「店家後台（示範用）」，不要放在主選單。
+2. 後台放社群小編工具，功能照原本的 MD 檔。
+3. 一文多用多一個【官網公告】版本：標題一句、內容 100 字以內。
+4. 官網公告那一欄加一個「發布到官網」按鈕，按了就出現在前台的最新消息；後台可以刪除已發布的公告。
+5. 抽獎設定：可以改獎項名稱和數量、重新開始，前台的轉盤跟著變。
+
+限制：
+- 資料存在瀏覽器就好（localStorage），前台和後台讀同一份資料。
+- 手機優先，RWD，手機、平板、電腦都不要跑版。
+- 不要做登入、帳號密碼、購物車、付款，或任何收集個資的表單。
+- 做完告訴我：每一頁可以測哪些功能。</pre>
+    </div>
+    <div class="prompt">
+      <div class="prompt-head"><div><b><span class="step-tag">第 2 輪</span>哪裡不對，一次修一件</b><small>範例：照你遇到的問題改</small></div><button class="btn copy" data-target="p-j2">一鍵複製</button></div>
+      <pre id="p-j2">後台按了「發布到官網」，前台的最新消息沒有出現，請修正，其他地方不要改。</pre>
+    </div>
     <div class="grid">
-      <div class="card dark">
-        <div class="meta">兩輪就好</div>
-        <h3>串聯整合提示詞</h3>
-        <p>要準備哪三個 MD 檔、第 1 輪提示詞、第 2 輪怎麼修、檢查清單。</p>
+      <div class="card">
+        <div class="meta">整份說明</div>
+        <h3>串聯整合完整版</h3>
+        <p>要準備哪三個 MD 檔、更多第 2 輪的修法、檢查清單。</p>
         <div class="btns">
-          <button class="btn copy" data-src="05_串聯整合/串聯整合_提示詞.md">一鍵複製</button>
           <a class="btn alt" href="05_串聯整合/串聯整合_提示詞.md" download="串聯整合_提示詞.md">下載</a>
         </div>
       </div>
