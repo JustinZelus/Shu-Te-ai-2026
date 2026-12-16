@@ -603,16 +603,20 @@ function drawSide() {
   const S = state.students;
   const hands = S.filter(x => x.hand).sort((a, b) => a.hand - b.hand);
   document.getElementById('hc').textContent = hands.length;
-  document.getElementById('hands').innerHTML = hands.length ? hands.map(x => `<div class="item"><div class="h">${esc(x.nick)}<small>${x.seat} 號・${ago(x.hand)}</small></div><div class="acts"><button class="btn sm" data-a="award-lower" data-s="${esc(x.sid)}">回答了 +1</button><button class="btn alt sm" data-a="lower" data-s="${esc(x.sid)}">放下</button></div></div>`).join('') : '<p class="empty">目前沒有人舉手</p>';
+  // 舉手名單只在內容變了才重畫，避免老師按下去的瞬間按鈕被換掉
+  const hb = document.getElementById('hands'), hh = hands.length ? hands.map(x => `<div class="item"><div class="h">${esc(x.nick)}<small>${x.seat} 號・${ago(x.hand)}</small></div><div class="acts"><button class="btn sm" data-a="award-lower" data-s="${esc(x.sid)}">回答了 +1</button><button class="btn alt sm" data-a="lower" data-s="${esc(x.sid)}">放下</button></div></div>`).join('') : '<p class="empty">目前沒有人舉手</p>';
+  if (hb.dataset.h !== hh) {
+    hb.innerHTML = hh; hb.dataset.h = hh;
+    hb.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      const a = b.dataset.a;
+      if (a === 'award-lower') { await api('award', { pin, sid: b.dataset.s, d: 1 }); await api('lower', { pin, sid: b.dataset.s }); }
+      if (a === 'lower') await api('lower', { pin, sid: b.dataset.s });
+      refresh();
+    });
+  }
   drawBoard(true);
   document.getElementById('cnt').textContent = `已簽到 ${S.length} 人`;
-  document.querySelectorAll('.side [data-a]').forEach(b => b.onclick = async () => {
-    b.disabled = true;
-    const a = b.dataset.a;
-    if (a === 'award-lower') { await api('award', { pin, sid: b.dataset.s, d: 1 }); await api('lower', { pin, sid: b.dataset.s }); }
-    if (a === 'lower') await api('lower', { pin, sid: b.dataset.s });
-    refresh();
-  });
 }
 function seatPop(st) {
   const pop = document.getElementById('pop'), c = document.getElementById('popc');
@@ -627,7 +631,7 @@ function seatPop(st) {
   });
 }
 document.getElementById('pop').onclick = e => { if (e.target.id === 'pop') e.currentTarget.classList.remove('on'); };
-function ago(t) { const s = Math.max(0, Math.round(((state && state.now) || Date.now()) - t) / 1000 | 0); return s < 60 ? s + ' 秒前' : Math.floor(s / 60) + ' 分鐘前'; }
+function ago(t) { const s = Math.max(0, Math.round(((state && state.now) || Date.now()) - t) / 1000 | 0); return s < 60 ? '剛剛' : Math.floor(s / 60) + ' 分鐘前'; }
 function exportCSV() {
   const rows = [['學號', '名字', '座位', '互動次數']].concat(state.students.slice().sort((a, b) => b.q - a.q || a.seat - b.seat).map(x => [x.sid, x.nick, x.seat, x.q]));
   const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
@@ -691,6 +695,9 @@ async function refresh() {
 let timer;
 function poll(ms) { clearInterval(timer); const lr = +(store.g('cls-lr') || 0), nw = Date.now(); store.s('cls-lr', nw); if (API_URL && nw - lr < 2000) setTimeout(refresh, 2000); else refresh(); timer = setInterval(() => { if (!document.hidden) refresh(); }, ms); }
 window.addEventListener('storage', e => { if (!API_URL && e.key === 'cls-demo') refresh(); });
+// 學生從其他 App 切回來、手機解鎖時，馬上更新一次，不用等下一輪
+let lastVis = 0;
+document.addEventListener('visibilitychange', () => { if (!document.hidden && timer && Date.now() - lastVis > 1500) { lastVis = Date.now(); refresh(); } });
 
 if (!API_URL) document.getElementById('demo').hidden = false;
 if (isTeacher) { pin ? api('checkpin', { pin }).then(r => { if (r.ok) { role = r.role; teacherView(); } else teacherGate(); }).catch(teacherGate) : teacherGate(); }
