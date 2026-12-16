@@ -200,6 +200,14 @@ textarea:focus{border-color:var(--accent2)}
 .qrbig .u{margin:14px 0 2px;font-size:clamp(13px,1.8vw,20px);font-weight:700;color:var(--ink);word-break:break-all}
 .qrbig .x{margin:0;font-size:13px;color:var(--muted)}
 .board .loc{margin-top:2px;font-size:clamp(11px,1.4vw,14px);opacity:.75}
+.codecard .ch{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.codecard .ch span:first-child{font-weight:900}
+.codecard #codev{font-size:34px;letter-spacing:.18em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.codecard .st{font-size:13px;font-weight:700;border-radius:99px;padding:2px 10px}
+.codecard .st.on{background:#DDF0EC;color:#1F6E66}.codecard .st.off{background:#EEE6DA;color:#7D6E5E}
+.codecard .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.codecard .hint{margin:8px 0 0}
+#closedmsg:empty{display:none}
 </style>
 </head>
 <body>
@@ -225,6 +233,8 @@ function core(db, p, now, STAFF) {
   db.seq = db.seq || 0;
   // 登出或被移出座位的同學：座位讓出來，互動次數照學號留著，重新簽到會接回去
   db.left = db.left || {};
+  // 課堂代碼：老師現場公布，學生簽到要輸入；closed 為 true 時不開放新簽到
+  function newCode() { var c; do { c = String(1000 + Math.floor(Math.random() * 9000)); } while (c === db.code); return c; }
   var S = db.students, a = p.action;
   var who = STAFF && p.pin && Object.prototype.hasOwnProperty.call(STAFF, String(p.pin)) ? STAFF[String(p.pin)] : null;
   var role = who ? who.role : '', name = who ? who.name : '';
@@ -252,13 +262,20 @@ function core(db, p, now, STAFF) {
     });
     var top = 0; for (var k2 in S) top = Math.max(top, S[k2].seat);
     var seats = Math.max(SEATS, Math.ceil(top / ROW) * ROW);
-    return { ok: true, teacher: teacher, role: role, name: name, seats: seats, students: st, gone: gone, questions: qs, now: now };
+    var v = { ok: true, teacher: teacher, role: role, name: name, seats: seats, students: st, gone: gone, closed: !!db.closed, questions: qs, now: now };
+    if (teacher) v.code = db.code || '';
+    return v;
   }
   if (a === 'state') return view();
   if (a === 'join') {
     var sid = String(p.sid || '').trim().toUpperCase().slice(0, 40), nick = String(p.nick || '').trim().slice(0, 30);
     if (!sid) return { ok: false, msg: '請填學號' };
     if (!nick) return { ok: false, msg: '請填名字' };
+    var again = S[sid] && S[sid].token === p.token; // 同一台裝置重送，不用再檢查代碼
+    if (!again) {
+      if (db.closed) return { ok: false, msg: '簽到已經關閉了，請舉手找老師' };
+      if (db.code && String(p.code || '').trim() !== db.code) return { ok: false, msg: String(p.code || '').trim() ? '課堂代碼不對，請看白板或聽老師公布' : '請填課堂代碼' };
+    }
     if (S[sid] && S[sid].token !== p.token) return { ok: false, msg: '這個學號已經簽到了。換手機的話，請舉手找老師' };
     var g = p.g === 'm' || p.g === 'f' ? p.g : '';
     var seat = S[sid] ? S[sid].seat : 0;
@@ -310,8 +327,11 @@ function core(db, p, now, STAFF) {
     });
     return { ok: true };
   }
+  if (a === 'newcode') { db.code = newCode(); return { ok: true, code: db.code }; }
+  if (a === 'setopen') { db.closed = !p.open; return { ok: true }; }
   if (a === 'kick') { var k4 = S[p.sid]; if (k4) { db.left[p.sid] = { nick: k4.nick, g: k4.g || '', q: k4.q || 0 }; delete S[p.sid]; } return { ok: true }; }
-  if (a === 'reset') { db.students = {}; db.questions = []; db.seq = 0; db.left = {}; return { ok: true }; }
+  if (a === 'reset' && role !== 'teacher') return { ok: false, msg: '只有 Justin 老師可以清空' };
+  if (a === 'reset') { db.students = {}; db.questions = []; db.seq = 0; db.left = {}; db.code = newCode(); db.closed = false; return { ok: true }; }
   return { ok: false, msg: 'unknown action' };
 }
 
@@ -494,7 +514,7 @@ function renderRoom(container, opts = {}) {
   const ask = {}; (state ? state.questions : []).filter(q => q.st === 'open' && q.seat).sort((a, b) => a.t - b.t).forEach(q => ask[q.seat] = q.text);
   const n = state ? state.seats : 20;
   if (!container.firstChild) {
-    container.innerHTML = `<div class="room ${opts.big ? 'big' : ''}"><div class="wall"><div class="board"><h2>樹德 AI 分享課</h2><p>跟 AI 合作的第一步</p><p class="loc">📍 管理大樓 T506 教室</p><div class="chalk"></div></div><div class="stage"><div class="staff t">${staffSVG('teacher')}<span class="tag">老師</span></div><div class="staff y">${staffSVG('teacher2')}<span class="tag">瑩怡老師</span></div><div class="podium"><span>講台</span></div><div class="staff a">${staffSVG('ta')}<span class="tag">助教</span></div></div></div><div class="floor"><div class="grid"></div></div></div>`;
+    container.innerHTML = `<div class="room ${opts.big ? 'big' : ''}"><div class="wall"><div class="board"><h2>樹德 AI 分享課</h2><p>跟 AI 合作的第一步</p><p class="loc">📍 管理大樓 T506 教室</p><div class="chalk"></div></div><div class="stage"><div class="staff t">${staffSVG('teacher')}<span class="tag">Justin 老師</span></div><div class="staff y">${staffSVG('teacher2')}<span class="tag">瑩怡老師</span></div><div class="podium"><span>講台</span></div><div class="staff a">${staffSVG('ta')}<span class="tag">助教 Carry</span></div></div></div><div class="floor"><div class="grid"></div></div></div>`;
   }
   const grid = container.querySelector('.grid');
   if (grid.children.length !== n) grid.innerHTML = Array.from({ length: n }, (_, i) => `<div class="seat" data-seat="${i + 1}"></div>`).join('');
@@ -531,9 +551,9 @@ function drawPanel() {
   } else missRow = 0;
   if (!me) {
     // 表單已經在畫面上就不要重畫，不然輪詢會把打到一半的學號、名字清掉
-    if (panel.dataset.mode === 'join' && document.getElementById('sid')) return;
+    if (panel.dataset.mode === 'join' && document.getElementById('sid')) { const cm = document.getElementById('closedmsg'); if (cm) cm.textContent = state && state.closed ? '簽到已經關閉了，請舉手找老師' : ''; return; }
     panel.dataset.mode = 'join'; delete panel.dataset.sig;
-    panel.innerHTML = `<div class="card"><label class="field"><span>學號</span><input id="sid" autocomplete="off" autocapitalize="characters" placeholder="例如 B1234567"></label><label class="field"><span>名字（可以用暱稱，會顯示在教室裡）</span><input id="nick" autocomplete="off" placeholder="例如 小明"></label><div class="field"><span>性別（可以不選，不選就隨機造型）</span><div class="gender"><label><input type="radio" name="g" value="m"><b>男生</b></label><label><input type="radio" name="g" value="f"><b>女生</b></label><label><input type="radio" name="g" value="" checked><b>不指定</b></label></div></div><button class="btn block" id="join">簽到，入座</button><p class="msg" id="msg"></p><p class="hint">簽到後會有一個角色坐進教室。上課舉手、發問都會記錄互動次數。</p></div>`;
+    panel.innerHTML = `<div class="card"><label class="field"><span>學號</span><input id="sid" autocomplete="off" autocapitalize="characters" placeholder="例如 B1234567"></label><label class="field"><span>名字（可以用暱稱，會顯示在教室裡）</span><input id="nick" autocomplete="off" placeholder="例如 小明"></label><div class="field"><span>性別（可以不選，不選就隨機造型）</span><div class="gender"><label><input type="radio" name="g" value="m"><b>男生</b></label><label><input type="radio" name="g" value="f"><b>女生</b></label><label><input type="radio" name="g" value="" checked><b>不指定</b></label></div></div><label class="field"><span>課堂代碼（老師現場公布的 4 位數字）</span><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="例如 1234"></label><p class="msg" id="closedmsg"></p><button class="btn block" id="join">簽到，入座</button><p class="msg" id="msg"></p><p class="hint">簽到後會有一個角色坐進教室。上課舉手、發問都會記錄互動次數。</p></div>`;
     document.getElementById('join').onclick = join;
     return;
   }
@@ -582,11 +602,12 @@ function drawPanel() {
 async function join() {
   const sid = document.getElementById('sid').value.trim(), nick = document.getElementById('nick').value.trim();
   const gEl = document.querySelector('input[name="g"]:checked'), g = gEl ? gEl.value : '';
+  const codeEl = document.getElementById('code'), code = codeEl ? codeEl.value.trim() : '';
   const b = document.getElementById('join'); b.disabled = true; b.textContent = '入座中…';
   try {
     let tk = (me && me.token) || store.g('cls-tk');
     if (!tk) { tk = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join(''); store.s('cls-tk', tk); }
-    const r = await api('join', { sid, nick, g, token: tk });
+    const r = await api('join', { sid, nick, g, code, token: tk });
     if (!r.ok) { document.getElementById('msg').textContent = r.msg; return; }
     me = { sid: r.sid, token: r.token, nick, g, seat: r.seat, at: Date.now() }; store.s('cls-me', JSON.stringify(me));
     // 簽到成功就馬上換成入座畫面，表單不會留在那邊讓人再按一次
@@ -611,14 +632,15 @@ function teacherGate() {
 function teacherView() {
   const join = location.href.replace(/[?#].*$/, '');
   const who = staffName || (role === 'ta' ? '助教' : '老師');
-  app.innerHTML = `<header class="top"><h1>課堂簽到｜${who}畫面<small>點教室裡的同學，可以 +1 互動、放下手</small></h1><div class="tools">${refreshBtn()}<button class="btn alt sm" id="reset">清空重來</button><button class="btn alt sm" id="logout">登出</button></div></header>
+  app.innerHTML = `<header class="top"><h1>課堂簽到｜${who}畫面<small>點教室裡的同學，可以 +1 互動、放下手</small></h1><div class="tools">${refreshBtn()}${role === 'teacher' ? '<button class="btn alt sm" id="reset">清空重來</button>' : ''}<button class="btn alt sm" id="logout">登出</button></div></header>
   <nav class="tabs"><button class="tab on" data-tab="room">🏫 教室</button><button class="tab" data-tab="rank">🏆 互動排行榜</button><button class="tab" data-tab="qa">💬 問題整理<span class="ct" id="qa-ct"></span></button></nav>
   <section class="pane" id="pane-room"><div class="tea"><div id="room"></div><div class="side">
     <div class="card qr"><div id="qr"></div><div><b>掃描簽到</b><p>${esc(join)}</p><p class="hint" id="cnt"></p></div></div>
+    <div class="card codecard"><div class="ch"><span>🔑 課堂代碼</span><b id="codev">----</b><span class="st" id="codest"></span></div><div class="row"><button class="btn alt sm" id="newcode">換新代碼</button><button class="btn alt sm" id="openbtn">關閉簽到</button></div><p class="hint">現場口頭公布或寫在白板上。全班到齊後換掉代碼或關閉簽到，連結被亂傳也進不來；已入座的同學不受影響。</p></div>
     <div class="card"><h3>✋ 舉手<span class="ct" id="hc">0</span></h3><div class="list" id="hands"></div></div>
     <div class="card bd"><h3>💬 提問留言板<span class="ct" id="qc">0</span></h3><div class="scroll"><div class="board-list" id="board"></div></div></div>
   </div></div></section>
-  <section class="pane" id="pane-rank" hidden><div class="card"><div class="pane-h"><h3>🏆 互動排行榜</h3><button class="btn alt sm" id="csv">匯出名單</button></div><p class="hint">只有老師和助教看得到。舉手回答、提問被解決、老師手動 +1，都算一次互動。</p><div id="ranklist"></div></div></section>
+  <section class="pane" id="pane-rank" hidden><div class="card"><div class="pane-h"><h3>🏆 互動排行榜</h3><div class="filters"><button class="btn sm" id="copyline">📋 複製名單（貼 LINE）</button><button class="btn alt sm" id="csv">匯出名單</button></div></div><p class="hint">只有老師和助教看得到。舉手回答、提問被解決、老師手動 +1，都算一次互動。</p><div id="ranklist"></div></div></section>
   <section class="pane" id="pane-qa" hidden><div class="card"><div class="pane-h"><h3>💬 這堂課的問題</h3><div class="filters"><button class="chipbtn on" data-f="all">全部</button><button class="chipbtn" data-f="open">待回答</button><button class="chipbtn" data-f="done">已解決</button><button class="btn alt sm" id="qcsv">匯出問題</button></div></div><div id="qalist"></div></div></section>`;
   try { const q = qrcode(0, 'M'); q.addData(join); q.make(); document.getElementById('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0 }); document.getElementById('qrbigc').innerHTML = q.createSvgTag({ cellSize: 10, margin: 0 }); } catch (e) {}
   // 點 QR code 放大，投影給全班掃
@@ -630,10 +652,14 @@ function teacherView() {
   document.querySelectorAll('.tab').forEach(t => t.onclick = () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); document.querySelectorAll('.pane').forEach(pn => pn.hidden = pn.id !== 'pane-' + t.dataset.tab); draw(); });
   document.querySelectorAll('.chipbtn').forEach(c => c.onclick = () => { document.querySelectorAll('.chipbtn').forEach(x => x.classList.toggle('on', x === c)); qaFilter = c.dataset.f; drawQA(true); });
   document.getElementById('csv').onclick = exportCSV;
+  document.getElementById('copyline').onclick = copyForLine;
+  const nc = document.getElementById('newcode'), ob2 = document.getElementById('openbtn');
+  nc.onclick = async () => { if (nc.disabled) return; const r = await whileBusy([nc, ob2], '換代碼中…', () => api('newcode', { pin })).catch(() => null); if (r && r.ok) { toast('新代碼 ' + r.code + '，舊代碼不能再用'); document.getElementById('codev').textContent = r.code; } else toast('連線失敗，請再按一次'); refresh(); };
+  ob2.onclick = async () => { if (ob2.disabled || !state) return; const open = !!state.closed; await whileBusy([ob2, nc], open ? '開放中…' : '關閉中…', () => api('setopen', { pin, open })).catch(() => toast('連線失敗，請再按一次')); toast(open ? '已開放簽到' : '已關閉簽到，新同學進不來了'); refresh(); };
   document.getElementById('qcsv').onclick = exportQA;
   document.getElementById('logout').onclick = () => { sessionStorage.removeItem('cls-pin'); pin = ''; role = ''; clearInterval(timer); teacherGate(); };
   const rb = document.getElementById('reset');
-  rb.onclick = async () => { if (rb.disabled) return; if (rb.dataset.arm) { await whileBusy([rb], '清空中…', () => api('reset', { pin })); delete rb.dataset.arm; rb.textContent = '清空重來'; refresh(); toast('已清空'); } else { rb.dataset.arm = 1; rb.textContent = '確定清空？再按一次'; setTimeout(() => { delete rb.dataset.arm; rb.textContent = '清空重來'; }, 3000); } };
+  if (rb) rb.onclick = async () => { if (rb.disabled) return; if (rb.dataset.arm) { await whileBusy([rb], '清空中…', () => api('reset', { pin })); delete rb.dataset.arm; rb.textContent = '清空重來'; refresh(); toast('已清空'); } else { rb.dataset.arm = 1; rb.textContent = '確定清空？再按一次'; setTimeout(() => { delete rb.dataset.arm; rb.textContent = '清空重來'; }, 3000); } };
   bindRefresh(); poll(API_URL ? 3000 : 1500);
 }
 let qaFilter = 'all';
@@ -657,12 +683,34 @@ function drawQA(force) {
 }
 function byName(q) { return q.byName || (q.by === 'ta' ? '助教' : '老師'); }
 function clock(t) { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+// 給瑩怡老師貼 LINE：名字、學號、互動次數，一行一位
+async function copyForLine() {
+  if (!state) return;
+  const all = state.students.concat(state.gone || []).sort((a, b) => b.q - a.q || (a.seat || 999) - (b.seat || 999));
+  const d = new Date(), day = (d.getMonth() + 1) + '/' + d.getDate();
+  const text = `樹德 AI 分享課 互動名單（${day}）\n` + all.map(x => `${x.nick}　${x.sid}　互動 ${x.q} 次`).join('\n');
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select();
+    try { ok = document.execCommand('copy'); } catch (e2) {} t.remove();
+  }
+  toast(ok ? `已複製 ${all.length} 位同學，可以直接貼到 LINE` : '這台裝置不能自動複製，請改用「匯出名單」');
+}
 function exportQA() {
   const rows = [['編號', '學號', '名字', '問題', '時間', '狀態', '回覆', '回覆者']].concat(state.questions.slice().sort((a, b) => a.t - b.t).map((q, i) => [i + 1, q.sid || '', q.nick, q.text, clock(q.t), q.st === 'open' ? '待回答' : '已解決', q.reply || '', q.reply ? byName(q) : '']));
   const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '課堂提問整理.csv'; a.click();
 }
+function drawCode() {
+  const v = document.getElementById('codev'); if (!v || !state) return;
+  v.textContent = state.code || '----';
+  const st = document.getElementById('codest'), ob = document.getElementById('openbtn');
+  st.textContent = state.closed ? '簽到已關閉' : (state.code ? '開放簽到中' : '還沒有代碼，請按「換新代碼」');
+  st.className = 'st ' + (state.closed ? 'off' : 'on');
+  if (!ob.disabled) ob.textContent = state.closed ? '重新開放簽到' : '關閉簽到';
+}
 function drawSide() {
+  drawCode();
   const S = state.students;
   const hands = S.filter(x => x.hand).sort((a, b) => a.hand - b.hand);
   document.getElementById('hc').textContent = hands.length;
