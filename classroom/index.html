@@ -245,6 +245,8 @@ textarea:focus{border-color:var(--accent2)}
 .msg .bb{font-weight:400}
 .msg .mdel{border:none;background:transparent;color:#A89A88;font-size:12px;font-weight:500;padding:2px 4px;text-decoration:underline;text-underline-offset:2px}
 .msg .mdel[data-arm]{background:#FBE9E4;color:#9B3B26;text-decoration:none;border-radius:99px;padding:2px 8px}
+.chat.box{max-height:min(46vh,380px);overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 2px 0;-webkit-overflow-scrolling:touch}
+.chat.box::-webkit-scrollbar{width:6px}.chat.box::-webkit-scrollbar-thumb{background:#E2D6C4;border-radius:99px}
 </style>
 </head>
 <body>
@@ -677,10 +679,11 @@ function drawPanel() {
   const handLabel = r.hand ? `✋ 舉手中・第 ${handPos} 位（再按放下）` : '✋ 舉手';
   panel.innerHTML = `<div class="card mecard"><div class="av">${seatSVG({ nick: me.nick, seat: me.seat, g: row ? row.g : (me.g || ''), hand: r.hand })}</div><div><h3>${esc(me.nick)}</h3><p>座位 ${me.seat} 號・${esc(me.sid)}</p><span class="pts">★ 互動 ${r.q} 次</span></div><button class="btn alt sm out" id="out">登出</button></div>
     <button class="btn block handbtn ${r.hand ? 'up' : ''}" id="hand">${handLabel}</button>
-    ${myQ ? `<div class="card queue"><div class="qh">💬 你的問題排在第 <b>${qPos}</b> 位${qPos > 1 ? `，前面還有 ${qPos - 1} 個` : '，下一個就是你'}</div>${threadHTML(myQ, { mine: true, collapse: true })}${canFollow ? `<label class="field" style="margin:10px 0 0"><span>還有疑問？在這一題底下接著問</span><textarea id="fu" maxlength="200" placeholder="例如：那如果是手機要怎麼做？"></textarea></label><button class="btn block" id="fsend" style="margin-top:8px">追問</button><p class="msg" id="msg3"></p>` : `<p class="hint">${myMsgs.length ? '已經送出追問，等老師回覆。' : '老師回覆後，可以在這裡接著追問。'}</p>`}<p class="hint">老師按「已解決」之後，才能問下一個新問題。</p></div>`
+    ${myQ ? `<div class="card queue"><div class="qh">💬 你的問題排在第 <b>${qPos}</b> 位${qPos > 1 ? `，前面還有 ${qPos - 1} 個` : '，下一個就是你'}</div>${threadHTML(myQ, { mine: true, collapse: true, box: true })}${canFollow ? `<label class="field" style="margin:10px 0 0"><span>還有疑問？在這一題底下接著問</span><textarea id="fu" maxlength="200" placeholder="例如：那如果是手機要怎麼做？"></textarea></label><button class="btn block" id="fsend" style="margin-top:8px">追問</button><p class="msg" id="msg3"></p>` : `<p class="hint">${myMsgs.length ? '已經送出追問，等老師回覆。' : '老師回覆後，可以在這裡接著追問。'}</p>`}<p class="hint">老師按「已解決」之後，才能問下一個新問題。</p></div>`
       : `<div class="card"><label class="field" style="margin:0"><span>想問的問題，打字送出，會出現在留言板</span><textarea id="ask" maxlength="200" placeholder="例如：做好的網站可以放到 IG 嗎？"></textarea></label><button class="btn block" id="send" style="margin-top:10px">送出問題</button><p class="msg" id="msg2"></p></div>`}`;
   if (document.getElementById('ask')) document.getElementById('ask').value = keep;
   if (document.getElementById('fu')) document.getElementById('fu').value = keepF;
+  stickBottom(panel);
   if (panelBusy) panel.querySelectorAll('button').forEach(b => b.disabled = true);
   const ob = document.getElementById('out');
   ob.onclick = async () => { if (ob.disabled) return; if (!ob.dataset.arm) { ob.dataset.arm = 1; ob.textContent = '確定登出？'; setTimeout(() => { if (ob.isConnected) { delete ob.dataset.arm; ob.textContent = '登出'; } }, 3000); return; } const m0 = me; await whileBusy([ob, ...panel.querySelectorAll('button')], '登出中…', () => api('leave', { sid: m0.sid, token: m0.token })).catch(() => {}); me = null; store.d('cls-me'); delete panel.dataset.mode; delete panel.dataset.sig; drawPanel(); refresh(); toast('已登出，座位讓出來了。之後用同一個學號簽到，互動次數會接著算'); };
@@ -803,6 +806,8 @@ function byName(q) { return STAFF_NAME[q.by] || q.byName || '老師'; }
 function msgsOf(q) { return q.msgs && q.msgs.length ? q.msgs : (q.reply ? [{ w: 't', by: q.by, byName: q.byName, text: q.reply }] : []); }
 // opt.staff：每則都能刪；opt.mine：同學可以收回自己最後一則；opt.collapse：太長就把前面的收起來
 const expanded = new Set();
+// 聊天框捲到最新一則（像 LINE），輸入框就不會被一直往下推
+function stickBottom(root) { (root || document).querySelectorAll('.chat.box').forEach(c => { c.scrollTop = c.scrollHeight; }); }
 function avatarColor(k) { const c = ['#E07A5F', '#3D8B84', '#7A6FD0', '#D9A13B', '#5B8DB8', '#C0607E', '#6E9E4F', '#8C6A4E']; return c[hash(k) % c.length]; }
 const STAFF_COLOR = { teacher: '#2F3A52', teacher2: '#8A6549', ta: '#4B4E7A' };
 // 像 LINE 的對話泡泡：自己的在右邊，別人的在左邊（有頭像和名字）
@@ -825,9 +830,10 @@ function threadHTML(q, opt = {}) {
   };
   const head = bubble({ isQ: true, w: 's', text: q.text, t: q.t }, -1);
   const keep = 2, fold = opt.collapse && ms.length > 3;
-  if (!fold) return `<div class="chat">${head}${ms.map(bubble).join('')}</div>`;
+  const box = opt.box ? ' box' : '';
+  if (!fold) return `<div class="chat${box}">${head}${ms.map(bubble).join('')}</div>`;
   const n = ms.length - keep, open = expanded.has(q.id);
-  return `<div class="chat thread fold ${open ? 'open' : ''}" data-tq="${q.id}">${head}<button class="more" data-exp="${q.id}">${open ? '▾ 收起中間的對話' : `▸ 展開中間 ${n} 則對話`}</button><div class="older">${ms.slice(0, n).map(bubble).join('')}</div>${ms.slice(n).map((m, i) => bubble(m, n + i)).join('')}</div>`;
+  return `<div class="chat${box} thread fold ${open ? 'open' : ''}" data-tq="${q.id}">${head}<button class="more" data-exp="${q.id}">${open ? '▾ 收起中間的對話' : `▸ 展開中間 ${n} 則對話`}</button><div class="older">${ms.slice(0, n).map(bubble).join('')}</div>${ms.slice(n).map((m, i) => bubble(m, n + i)).join('')}</div>`;
 }
 // 展開／收起、刪除、收回：用事件委派，畫面重畫也不會失效
 document.addEventListener('click', async e => {
@@ -943,10 +949,11 @@ function drawBoard(teacher) {
       const mine = !teacher && me && q.seat === me.seat && q.nick === me.nick;
       el.className = 'post' + (mine ? ' mine' : '');
       el.innerHTML = `<div class="h">${esc(q.nick || '同學')}<small>${q.seat ? q.seat + ' 號・' : ''}${ago(q.t)}</small><span class="chip ${q.st === 'open' && !waitingStaff(q) ? 'talk' : q.st}">${q.st !== 'open' ? '已解決' : waitingStaff(q) ? (msgsOf(q).length ? '同學追問' : '待回答') : '已回覆・對話中'}</span></div>
-        ${threadHTML(q, { staff: teacher, view: teacher ? 'staff' : (mine ? 'mine' : ''), collapse: true })}
+        ${threadHTML(q, { staff: teacher, view: teacher ? 'staff' : (mine ? 'mine' : ''), collapse: true, box: true })}
         ${teacher ? (q.st === 'open'
           ? `<textarea placeholder="回覆內容。按「回覆」可以繼續對話，按「已解決」就結束這題"></textarea><div class="acts"><button class="btn sm talkbtn" data-r="reply">回覆</button><button class="btn sm" data-r="1">已解決 +1</button><button class="btn alt sm" data-r="0">已解決</button><button class="btn alt sm" data-r="skip">刪除</button></div>`
           : `<div class="acts"><button class="btn alt sm" data-r="edit">補充回覆</button><button class="btn alt sm" data-r="reopen">改回未解決</button></div>`) : ''}`;
+      requestAnimationFrame(() => stickBottom(el));
       if (teacher) el.querySelectorAll('[data-r]').forEach(b => b.onclick = async () => {
         const r = b.dataset.r, ta = el.querySelector('textarea');
         if (r === 'edit') {
