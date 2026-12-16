@@ -100,6 +100,8 @@ textarea:focus{border-color:var(--accent2)}
 .rank li{display:flex;justify-content:space-between;font-size:14px;padding:3px 0;border-bottom:1px dashed var(--line)}
 .rank{list-style:none;margin:0;padding:0;max-height:200px;overflow:auto}
 .tools{display:flex;gap:8px;flex-wrap:wrap}
+#rf:disabled{opacity:.6;cursor:default}
+.top{gap:10px}
 .pop{position:fixed;inset:0;background:rgba(40,28,18,.35);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
 .pop.on{display:flex}
 .pop .card{width:min(340px,100%)}
@@ -487,8 +489,8 @@ function renderRoom(container, opts = {}) {
 // ---------- student ----------
 let me = null; try { me = JSON.parse(store.g('cls-me') || 'null') } catch (e) {}
 function studentView() {
-  app.innerHTML = `<header class="top"><h1>課堂簽到<small>樹德 AI 分享課</small></h1></header><div class="stu"><div class="left"><div id="panel"></div><div class="card bd"><h3>💬 提問留言板<span class="ct" id="qc">0</span></h3><div class="scroll"><div class="board-list" id="board"></div></div></div></div><div id="room"></div></div>`;
-  drawPanel(); poll(API_URL ? 6000 : 1500);
+  app.innerHTML = `<header class="top"><h1>課堂簽到<small>樹德 AI 分享課</small></h1><div class="tools">${refreshBtn()}</div></header><div class="stu"><div class="left"><div id="panel"></div><div class="card bd"><h3>💬 提問留言板<span class="ct" id="qc">0</span></h3><div class="scroll"><div class="board-list" id="board"></div></div></div></div><div id="room"></div></div>`;
+  drawPanel(); bindRefresh(); poll(API_URL ? 6000 : 1500);
 }
 function myRow() { return state && me ? state.students.find(x => x.seat === me.seat && x.nick === me.nick) : null; }
 let missRow = 0;
@@ -579,7 +581,7 @@ function teacherGate() {
 function teacherView() {
   const join = location.href.replace(/[?#].*$/, '');
   const who = staffName || (role === 'ta' ? '助教' : '老師');
-  app.innerHTML = `<header class="top"><h1>課堂簽到｜${who}畫面<small>點教室裡的同學，可以 +1 互動、放下手</small></h1><div class="tools"><button class="btn alt sm" id="reset">清空重來</button><button class="btn alt sm" id="logout">登出</button></div></header>
+  app.innerHTML = `<header class="top"><h1>課堂簽到｜${who}畫面<small>點教室裡的同學，可以 +1 互動、放下手</small></h1><div class="tools">${refreshBtn()}<button class="btn alt sm" id="reset">清空重來</button><button class="btn alt sm" id="logout">登出</button></div></header>
   <nav class="tabs"><button class="tab on" data-tab="room">🏫 教室</button><button class="tab" data-tab="rank">🏆 互動排行榜</button><button class="tab" data-tab="qa">💬 問題整理<span class="ct" id="qa-ct"></span></button></nav>
   <section class="pane" id="pane-room"><div class="tea"><div id="room"></div><div class="side">
     <div class="card qr"><div id="qr"></div><div><b>掃描簽到</b><p>${esc(join)}</p><p class="hint" id="cnt"></p></div></div>
@@ -596,7 +598,7 @@ function teacherView() {
   document.getElementById('logout').onclick = () => { sessionStorage.removeItem('cls-pin'); pin = ''; role = ''; clearInterval(timer); teacherGate(); };
   const rb = document.getElementById('reset');
   rb.onclick = async () => { if (rb.dataset.arm) { await api('reset', { pin }); delete rb.dataset.arm; rb.textContent = '清空重來'; refresh(); toast('已清空'); } else { rb.dataset.arm = 1; rb.textContent = '確定清空？再按一次'; setTimeout(() => { delete rb.dataset.arm; rb.textContent = '清空重來'; }, 3000); } };
-  poll(API_URL ? 3000 : 1500);
+  bindRefresh(); poll(API_URL ? 3000 : 1500);
 }
 let qaFilter = 'all';
 function drawRank() {
@@ -713,6 +715,21 @@ function draw() {
   const room = document.getElementById('room'); if (!room || !state) return;
   if (isTeacher) { renderRoom(room, { big: true, onSeat: seatPop }); drawSide(); drawRank(); drawQA(); }
   else { renderRoom(room, { mySeat: me ? me.seat : 0 }); drawPanel(); drawBoard(false); }
+}
+// 手動重新整理：按一次馬上更新，之後要等 30 秒才能再按，避免一直打 API
+const MANUAL_GAP = 30;
+let manualAt = 0;
+function refreshBtn() { return '<button class="btn alt sm" id="rf">↻ 重新整理</button>'; }
+function bindRefresh() {
+  const b = document.getElementById('rf'); if (!b) return;
+  const tick = () => {
+    const left = Math.ceil((manualAt + MANUAL_GAP * 1000 - Date.now()) / 1000);
+    if (!b.isConnected) return;
+    if (left > 0) { b.disabled = true; b.textContent = '↻ ' + left + ' 秒後可再按'; setTimeout(tick, 1000); }
+    else { b.disabled = false; b.textContent = '↻ 重新整理'; }
+  };
+  b.onclick = async () => { if (Date.now() - manualAt < MANUAL_GAP * 1000) return; manualAt = Date.now(); tick(); await refresh(); toast('已更新'); };
+  tick();
 }
 async function refresh() {
   try { const r = await api('state', isTeacher ? { pin } : {}); if (r && r.ok) { state = r; draw(); } } catch (e) {}
