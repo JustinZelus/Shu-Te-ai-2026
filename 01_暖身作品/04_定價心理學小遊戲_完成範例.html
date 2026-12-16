@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>你被行銷了幾次？</title>
+<title>藏在價格裡的消費心理</title>
 <style>
   :root { --ink:#1B2A41; --coral:#FF6B5B; --teal:#17998C; --amber:#FFC24B; --tint:#EEF2F7; }
   * { box-sizing:border-box; }
@@ -92,7 +92,7 @@ function setMeter() { [...meter.children].forEach((m,k)=>m.classList.toggle('on'
 function intro() {
   document.getElementById('progress').textContent = '定價心理學小遊戲';
   card.innerHTML = `<span class="tag">9 關｜約 3 分鐘</span>
-    <h1>你被行銷了幾次？</h1>
+    <h1>藏在價格裡的消費心理</h1>
     <p>每一關都是日常購物的情境，憑直覺選就好。選完會揭曉商家用了什麼手法。</p>
     <button class="btn" id="go">開始</button>`;
   document.getElementById('go').onclick = () => { i = 0; hits = []; level(); };
@@ -113,7 +113,7 @@ function choose(k) {
   hits.push(hit);
   card.querySelectorAll('.opt').forEach((b,n) => { b.disabled = true; if (n===k) b.classList.add('picked'); if (n===L.target) b.classList.add('target'); });
   const rev = document.getElementById('rev');
-  rev.innerHTML = `<div class="verdict ${hit?'hit':'miss'}">${hit?'你被行銷了！':'你沒有上當！'}</div>
+  rev.innerHTML = `<div class="verdict ${hit?'hit':'miss'}">${hit?'這招對你有效！':'你看穿了！'}</div>
     <div>商家希望你選「${L.opts[L.target][0]}」</div>
     <div class="name">${L.name}</div><p>${L.why}</p><p class="seen"><b>你在哪裡看過：</b>${L.seen}</p>
     <button class="btn dark" id="next">${i < LEVELS.length-1 ? '下一關' : '看結果'}</button>`;
@@ -124,12 +124,12 @@ function choose(k) {
 
 function result() {
   setMeter();
-  const n = hits.filter(Boolean).length;
-  const msg = n >= 7 ? '你是商家最愛的顧客，錢包要顧好。' : n >= 4 ? '一半一半，你已經開始看穿套路了。' : '很冷靜！看穿了大部分的套路。';
+  const n = hits.filter(h => !h).length;
+  const msg = n >= 6 ? '很冷靜！大部分的手法都被你看穿了。' : n >= 3 ? '一半一半，你已經開始看懂這些手法了。' : '這些手法對你很有效，下次買東西前多想一下。';
   document.getElementById('progress').textContent = '結果';
   card.innerHTML = `<span class="tag">結果</span>
-    <div>你被行銷了</div><div class="score">${n} 次</div><p>共 ${LEVELS.length} 關。${msg}</p>
-    <ul class="list">${LEVELS.map((L,k)=>`<li><b>${k+1}. ${L.name}</b><span class="${hits[k]?'hit':'miss'}">${hits[k]?'被行銷了':'沒上當'}</span></li>`).join('')}</ul>
+    <div>你看穿了</div><div class="score">${n} 招</div><p>共 ${LEVELS.length} 關。${msg}</p>
+    <ul class="list">${LEVELS.map((L,k)=>`<li><b>${k+1}. ${L.name}</b><span class="${hits[k]?'hit':'miss'}">${hits[k]?'這招有效':'看穿了'}</span></li>`).join('')}</ul>
     <div class="ethic">這些手法本身不是壞事。等你當行銷人時，記得用得誠實：原價要真的賣過、限量要真的限量、抽獎機率要公開。</div>
     <button class="btn" id="again">再玩一次</button>`;
   document.getElementById('again').onclick = intro;
