@@ -208,6 +208,8 @@ textarea:focus{border-color:var(--accent2)}
 .codecard .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .codecard .hint{margin:8px 0 0}
 #closedmsg:empty{display:none}
+.me-tag{display:inline-flex;align-items:center;font-size:14px;font-weight:900;background:#DDF0EC;color:#1F6E66;border-radius:99px;padding:6px 12px;white-space:nowrap}
+@media (max-width:640px){.top{flex-wrap:wrap}.top h1{flex:1 1 100%}.top .tools{width:100%}}
 </style>
 </head>
 <body>
@@ -631,8 +633,8 @@ function teacherGate() {
 }
 function teacherView() {
   const join = location.href.replace(/[?#].*$/, '');
-  const who = staffName || (role === 'ta' ? '助教' : '老師');
-  app.innerHTML = `<header class="top"><h1>課堂簽到｜${who}畫面<small>點教室裡的同學，可以 +1 互動、放下手</small></h1><div class="tools">${refreshBtn()}${role === 'teacher' ? '<button class="btn alt sm" id="reset">清空重來</button>' : ''}<button class="btn alt sm" id="logout">登出</button></div></header>
+  const who = STAFF_NAME[role] || staffName || '老師';
+  app.innerHTML = `<header class="top"><h1>課堂簽到｜${who}<small>點教室裡的同學，可以 +1 互動、放下手</small></h1><div class="tools"><span class="me-tag">👤 ${who}</span>${refreshBtn()}${role === 'teacher' ? '<button class="btn alt sm" id="reset">清空重來</button>' : ''}<button class="btn alt sm" id="logout">登出</button></div></header>
   <nav class="tabs"><button class="tab on" data-tab="room">🏫 教室</button><button class="tab" data-tab="rank">🏆 互動排行榜</button><button class="tab" data-tab="qa">💬 問題整理<span class="ct" id="qa-ct"></span></button></nav>
   <section class="pane" id="pane-room"><div class="tea"><div id="room"></div><div class="side">
     <div class="card qr"><div id="qr"></div><div><b>掃描簽到</b><p>${esc(join)}</p><p class="hint" id="cnt"></p></div></div>
@@ -679,9 +681,11 @@ function drawQA(force) {
   const list = all.filter(q => qaFilter === 'all' || q.st === qaFilter);
   const sig = qaFilter + '|' + list.map(q => [q.id, q.st, q.reply, q.by].join(':')).join('|');
   if (!force && box.dataset.sig === sig) return; box.dataset.sig = sig;
-  box.innerHTML = list.length ? list.map((q, i) => `<div class="qa"><div class="h"><span class="qn">${i + 1}</span>${esc(q.nick || '同學')}<small>${q.seat ? q.seat + ' 號・' : ''}${esc(q.sid || '')}・${clock(q.t)}</small><span class="chip ${q.st}">${q.st === 'open' ? '待回答' : '已解決'}</span></div><div class="tx">${esc(q.text)}</div>${q.reply ? `<div class="reply"><b>${byName(q)}回覆</b>${esc(q.reply)}</div>` : ''}</div>`).join('') : '<p class="empty">這裡還沒有問題</p>';
+  box.innerHTML = list.length ? list.map((q, i) => `<div class="qa"><div class="h"><span class="qn">${i + 1}</span>${esc(q.nick || '同學')}<small>${q.seat ? q.seat + ' 號・' : ''}${esc(q.sid || '')}・${clock(q.t)}</small><span class="chip ${q.st}">${q.st === 'open' ? '待回答' : '已解決'}</span></div><div class="tx">${esc(q.text)}</div>${q.reply ? `<div class="reply"><b>${byName(q)} 回覆</b>${esc(q.reply)}</div>` : ''}</div>`).join('') : '<p class="empty">這裡還沒有問題</p>';
 }
-function byName(q) { return q.byName || (q.by === 'ta' ? '助教' : '老師'); }
+// 畫面上顯示的名字：看得出是哪一位老師登入、誰回覆的
+const STAFF_NAME = { teacher: 'Justin 老師', teacher2: '瑩怡老師', ta: '助教 Carry' };
+function byName(q) { return STAFF_NAME[q.by] || q.byName || '老師'; }
 function clock(t) { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 // 給瑩怡老師貼 LINE：名字、學號、互動次數，一行一位
 async function copyForLine() {
@@ -774,7 +778,7 @@ function drawBoard(teacher) {
       el.className = 'post' + (mine ? ' mine' : '');
       el.innerHTML = `<div class="h">${esc(q.nick || '同學')}<small>${q.seat ? q.seat + ' 號・' : ''}${ago(q.t)}</small><span class="chip ${q.st}">${q.st === 'open' ? '待回答' : '已解決'}</span></div>
         <div class="tx">${esc(q.text)}</div>
-        ${q.reply ? `<div class="reply"><b>${byName(q)}回覆</b>${esc(q.reply)}</div>` : ''}
+        ${q.reply ? `<div class="reply"><b>${byName(q)} 回覆</b>${esc(q.reply)}</div>` : ''}
         ${teacher ? (q.st === 'open'
           ? `<textarea placeholder="回覆或解決方案（選填）"></textarea><div class="acts"><button class="btn sm" data-r="1">已解決 +1</button><button class="btn alt sm" data-r="0">已解決</button><button class="btn alt sm" data-r="skip">刪除</button></div>`
           : `<div class="acts"><button class="btn alt sm" data-r="edit">${q.reply ? '修改回覆' : '補充回覆'}</button></div>`) : ''}`;
